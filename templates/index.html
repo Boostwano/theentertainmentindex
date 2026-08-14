@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheEntertainmentIndex</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#10131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EntertainmentIndex">
+<style>
+  :root {
+    --bg: #10131a;
+    --panel: #1a1e27;
+    --panel-alt: #212733;
+    --border: #2a3040;
+    --accent: #4fc3f7;
+    --accent-dim: #3aa0ce;
+    --text: #e8eaed;
+    --text-dim: #9aa3b2;
+    --ok: #7fd97f;
+    --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg, #0d0f14, var(--bg) 200px);
+    color: var(--text);
+    margin: 0;
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 32px; }
+  .logo-frame { display: inline-block; }
+  .logo-frame img { max-width: min(460px, 85vw); width: 100%; display: block; }
+
+  #modeTabs {
+    display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;
+  }
+  #settingsTabs {
+    display: flex; gap: 8px; margin-bottom: 20px;
+  }
+  .mode-tab {
+    padding: 8px 18px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text-dim); font-weight: 600; font-size: 13px;
+  }
+  .mode-tab.active { background: var(--accent); color: #08131a; border-color: var(--accent); }
+  #genrePanel { max-width: 700px; margin: 0 auto 28px; text-align: center; }
+  #genrePanel h3 { font-size: 0.85rem; color: var(--text-dim); margin: 16px 0 8px; }
+  .genre-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .genre-chip {
+    padding: 7px 14px; border-radius: 16px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-size: 13px;
+  }
+  .genre-chip:hover { border-color: var(--accent-dim); }
+  .genre-chip.selected { background: var(--accent); color: #08131a; border-color: var(--accent); }
+  .genre-keyword-row { display: flex; justify-content: center; margin: 10px 0 4px; }
+  .keyword-box-inner { position: relative; width: min(420px, 90vw); }
+  .keyword-box-inner input {
+    width: 100%; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-size: 13px;
+  }
+  .keyword-box-inner input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .keyword-suggestions {
+    position: absolute; top: calc(100% + 4px); left: 0; width: 100%;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    z-index: 10; max-height: 220px; overflow-y: auto; display: none; text-align: left;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+  }
+  .keyword-suggestion-item { padding: 8px 12px; cursor: pointer; font-size: 13px; }
+  .keyword-suggestion-item:hover { background: var(--panel-alt); }
+  #search-box {
+    display: flex; gap: 8px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap;
+    position: relative;
+  }
+  #search-box-inner { position: relative; }
+  #suggestions {
+    position: absolute; top: calc(100% + 4px); left: 0; width: min(360px, 70vw);
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    z-index: 10; max-height: 280px; overflow-y: auto; display: none;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+  }
+  .suggestion-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer;
+  }
+  .suggestion-item:hover { background: var(--panel-alt); }
+  .suggestion-item img {
+    width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--panel-alt);
+    flex-shrink: 0;
+  }
+  .suggestion-item .s-name { font-size: 13.5px; }
+  .suggestion-item .s-known { font-size: 11px; color: var(--text-dim); }
+  input, select, button {
+    padding: 10px 14px; font-size: 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  input#query { width: min(360px, 70vw); }
+  button {
+    background: var(--accent); color: #08131a; border: none; cursor: pointer;
+    font-weight: 700; transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button:hover { opacity: 0.9; }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.5; cursor: default; }
+
+  #people {
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 24px;
+  }
+  .person-card {
+    background: var(--panel); padding: 10px; border-radius: 10px; cursor: pointer;
+    width: 110px; text-align: center; border: 1px solid transparent;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .person-card:hover { transform: translateY(-2px); }
+  .person-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: var(--panel-alt); }
+  .person-card div.name { font-size: 12.5px; margin-top: 6px; line-height: 1.2; }
+  .person-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  #bio {
+    display: none; gap: 20px; align-items: flex-start; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; margin-bottom: 28px;
+  }
+  #bio img { width: 130px; height: 195px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+  #bio .bio-text h2 { margin: 0 0 4px; font-size: 1.4rem; }
+  #bio .bio-meta { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 10px; }
+  #bio .bio-summary { font-size: 0.9rem; line-height: 1.5; color: #d5d8de; }
+  #bio .bio-summary.collapsed {
+    max-height: 4.5em; overflow: hidden; position: relative;
+  }
+  #bio .read-more { color: var(--accent); cursor: pointer; font-size: 0.85rem; margin-top: 4px; display: inline-block; }
+
+  #toolbar {
+    display: none; gap: 14px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
+    justify-content: center; background: var(--panel-alt); border-radius: 10px; padding: 12px 16px;
+  }
+  #toolbar label { font-size: 13px; color: var(--text-dim); display: flex; align-items: center; gap: 6px; }
+
+  #credits {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px;
+  }
+  .credit-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px; display: flex; flex-direction: column; cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .credit-card:hover { transform: translateY(-2px); border-color: var(--accent-dim); }
+  .credit-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background: var(--panel-alt); }
+  .credit-poster { position: relative; }
+  .status-badge {
+    position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 700;
+    padding: 3px 7px; border-radius: 5px; color: #08131a; letter-spacing: 0.3px;
+  }
+  .status-badge.in-library { background: var(--ok); }
+  .status-badge.requested { background: #ffc857; }
+  .credit-title { font-size: 13.5px; font-weight: 600; margin: 8px 0 2px; line-height: 1.25; }
+  .credit-card:hover .credit-title { color: var(--accent); }
+  .credit-meta {
+    font-size: 10.5px; color: var(--accent-dim); margin-bottom: 0; letter-spacing: 0.5px;
+    font-weight: 700;
+  }
+  .status { font-size: 11px; margin-top: 2px; min-height: 14px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+
+  @media (max-width: 480px) {
+    #bio { flex-direction: column; align-items: center; text-align: center; }
+  }
+
+  #modalOverlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    z-index: 100; align-items: center; justify-content: center; padding: 20px;
+  }
+  #modalOverlay.open { display: flex; }
+  #modalCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; position: relative;
+    padding: 24px;
+  }
+  #modalClose {
+    position: absolute; top: 12px; right: 14px; background: transparent; border: none;
+    color: var(--text-dim); font-size: 26px; line-height: 1; cursor: pointer; padding: 4px;
+  }
+  #modalClose:hover { color: var(--text); }
+  .modal-content { display: flex; gap: 20px; }
+  .modal-content img { width: 160px; border-radius: 10px; flex-shrink: 0; object-fit: cover; aspect-ratio: 2/3; }
+  .modal-back {
+    font-size: 0.8rem; color: var(--accent); cursor: pointer; margin-bottom: 8px;
+    display: inline-block;
+  }
+  .modal-back:hover { text-decoration: underline; }
+  .modal-info h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  .modal-meta { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 12px; }
+  .modal-overview { font-size: 0.9rem; line-height: 1.5; color: #d5d8de; margin-bottom: 16px; }
+  .modal-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #modalCollection { margin-top: 18px; }
+  .collection-toggle {
+    font-size: 0.8rem; color: var(--text-dim); margin-bottom: 8px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .collection-toggle:hover { color: var(--accent); }
+  .collection-arrow { font-size: 0.7rem; }
+  .collection-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-top: 8px; }
+  .collection-bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .collection-bulk .dest { max-width: 200px; }
+  .collection-bulk .status { font-size: 0.78rem; color: var(--text-dim); }
+  .collection-thumb { flex-shrink: 0; width: 84px; cursor: pointer; }
+  .collection-thumb img {
+    width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: var(--panel-alt);
+  }
+  .collection-thumb:hover img { outline: 2px solid var(--accent); }
+  .collection-thumb-title { font-size: 10.5px; color: var(--text-dim); margin-top: 4px; line-height: 1.2; }
+  @media (max-width: 480px) {
+    .modal-content { flex-direction: column; }
+    .modal-content img { width: 120px; margin: 0 auto; }
+  }
+
+  #settingsPage {
+    max-width: 640px; margin: 0 auto; padding: 8px 4px 40px;
+  }
+  #guidePage {
+    max-width: 860px; margin: 0 auto; padding: 8px 4px 40px;
+  }
+  .guide-layout {
+    display: flex; align-items: flex-start; gap: 24px;
+  }
+  .guide-nav {
+    flex: 0 0 190px; position: sticky; top: 64px; display: flex;
+    flex-direction: column; gap: 2px; max-height: calc(100vh - 90px); overflow-y: auto;
+  }
+  .guide-nav a {
+    color: var(--text-dim); text-decoration: none; font-size: 13.5px; font-weight: 600;
+    padding: 8px 10px; border-radius: 8px; border-left: 2px solid transparent; line-height: 1.3;
+  }
+  .guide-nav a:hover { background: var(--panel); color: var(--text); }
+  .guide-nav a.active {
+    color: var(--accent, #6ea8fe); border-left-color: var(--accent, #6ea8fe); background: var(--panel);
+  }
+  .guide-sections { flex: 1 1 auto; min-width: 0; }
+  .guide-sections .settings-group { scroll-margin-top: 64px; }
+  @media (max-width: 640px) {
+    .guide-layout { flex-direction: column; }
+    .guide-nav {
+      position: static; flex-direction: row; flex-wrap: wrap; max-height: none;
+      gap: 6px; margin-bottom: 8px;
+    }
+    .guide-nav a { padding: 6px 10px; border-left: none; border-bottom: 2px solid transparent; }
+    .guide-nav a.active { border-left-color: transparent; border-bottom-color: var(--accent, #6ea8fe); }
+  }
+  #topBar {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    flex-wrap: wrap; max-width: 1100px; margin: 0 auto 12px; padding: 10px 4px;
+    position: sticky; top: 0; z-index: 20; background: var(--bg);
+  }
+  #configBtn, #guideBtn {
+    height: 40px; border-radius: 20px; background: var(--panel);
+    border: 1px solid var(--border); font-size: 14px; padding: 0 16px; flex-shrink: 0;
+    font-weight: 600; color: var(--text);
+  }
+  #guidePage ul { padding-left: 20px; margin: 8px 0; }
+  #guidePage li { margin-bottom: 6px; line-height: 1.4; }
+  #guidePage p { line-height: 1.5; margin: 0 0 8px; color: #d5d8de; }
+  .guide-support-footer {
+    text-align: center; margin: 28px 0 0; padding-top: 16px;
+    border-top: 1px solid var(--border); color: var(--text-dim); font-size: 13.5px;
+  }
+  .guide-support-footer a {
+    color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 6px;
+  }
+  .guide-support-footer a:hover { text-decoration: underline; }
+  #logoutBtn {
+    height: 40px; border-radius: 20px; background: var(--panel);
+    border: 1px solid var(--border); font-size: 14px; padding: 0 16px; text-decoration: none;
+    display: flex; align-items: center; justify-content: center; color: var(--text);
+    flex-shrink: 0; font-weight: 600;
+  }
+  #configBanner {
+    display: none; max-width: 640px; margin: 0 auto 24px; background: #2a2410;
+    border: 1px solid #5a4a12; color: #ffd873; padding: 12px 16px; border-radius: 10px;
+    font-size: 0.9rem; text-align: center;
+  }
+  #configBanner a { color: #ffe9a8; text-decoration: underline; cursor: pointer; }
+  #requestsBanner {
+    display: none; max-width: 640px; margin: 0 auto 24px; background: #142a1e;
+    border: 1px solid #205a3a; color: #8dffc0; padding: 12px 16px; border-radius: 10px;
+    font-size: 0.9rem; text-align: center;
+  }
+  #requestsBanner a { color: #b8ffdb; text-decoration: underline; cursor: pointer; }
+  #requestsBtn {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--panel);
+    border: 1px solid var(--border); font-size: 16px; padding: 0; display: none;
+    align-items: center; justify-content: center; color: var(--text); cursor: pointer;
+    flex-shrink: 0; position: relative;
+  }
+  #usernameLabel {
+    height: 40px; display: none; align-items: center; padding: 0 16px; border-radius: 20px;
+    background: var(--accent); border: 1px solid var(--accent); font-size: 13px; font-weight: 700;
+    color: #fff; max-width: 45vw; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; flex-shrink: 1;
+  }
+  #requestsBtn .badge {
+    position: absolute; top: -4px; right: -4px; background: var(--err); color: #fff;
+    font-size: 10px; font-weight: 700; border-radius: 50%; min-width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center; padding: 0 3px;
+  }
+  .req-row {
+    display: flex; gap: 12px; align-items: center; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .req-row img { width: 44px; height: 66px; object-fit: cover; border-radius: 5px; background: var(--panel-alt); flex-shrink: 0; }
+  .req-info { flex: 1; min-width: 0; }
+  .req-title { font-size: 0.9rem; font-weight: 600; }
+  .req-meta { font-size: 0.78rem; color: var(--text-dim); }
+  .req-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+  .req-actions button { font-size: 12px; padding: 6px 10px; }
+  .req-actions .deny { background: transparent; color: var(--err); border: 1px solid var(--border); }
+  @media (max-width: 520px) {
+    .req-row { flex-wrap: wrap; }
+    .req-actions { flex-basis: 100%; margin-top: 10px; margin-left: 56px; }
+    .req-actions select { flex: 1 1 100%; }
+  }
+  .settings-form { display: flex; flex-direction: column; gap: 14px; }
+  .settings-group { border-top: 1px solid var(--border); padding-top: 12px; }
+  .settings-group h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--accent); }
+  .settings-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .settings-row label { width: 140px; flex-shrink: 0; font-size: 0.85rem; color: var(--text-dim); }
+  .settings-row input { flex: 1; min-width: 0; }
+  .settings-row .test-result { font-size: 0.8rem; min-width: 70px; text-align: right; }
+  .settings-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+  .profile-checks {
+    flex: 1; display: flex; flex-direction: column; gap: 4px; max-height: 160px;
+    overflow-y: auto; background: #212733; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .profile-check-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .profile-check-item input { width: 18px; height: 18px; flex: none; margin: 0; }
+  .rf-header {
+    display: grid; grid-template-columns: 1fr 1.6fr 90px 28px; gap: 8px;
+    font-size: 0.75rem; color: var(--text-dim); margin-bottom: 6px; padding: 0 2px;
+  }
+  .rf-row {
+    display: grid; grid-template-columns: 1fr 1.6fr 90px 28px; gap: 8px; margin-bottom: 8px;
+    align-items: center;
+  }
+  .rf-row input, .rf-row select { width: 100%; padding: 8px 10px; font-size: 13px; }
+  .rf-remove {
+    background: transparent; color: var(--err); border: 1px solid var(--border);
+    font-size: 16px; padding: 0; width: 28px; height: 34px;
+  }
+  @media (max-width: 560px) {
+    .rf-header { display: none; }
+    .rf-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="topBar">
+    <div id="usernameLabel"></div>
+    <button id="requestsBtn" onclick="openBell()" title="Notifications">🔔<span class="badge" id="requestsBadge" style="display:none;"></span></button>
+    <button id="guideBtn" onclick="openGuide()" title="User Guide">❓ Guide</button>
+    <button id="configBtn" onclick="openSettings()" title="Settings">⚙ Settings</button>
+    <a id="logoutBtn" href="/logout" title="Log out">⎋ Logout</a>
+  </div>
+  <div id="mainContent">
+  <header>
+    <div class="logo-frame"><img src="/static/logo.png" alt="TheEntertainmentIndex logo"></div>
+  </header>
+  <div id="configBanner">Not configured yet — <a onclick="openSettings()">click here to add your TMDB, Sonarr &amp; Radarr details</a>.</div>
+  <div id="requestsBanner"></div>
+
+  <div id="modeTabs">
+    <button class="mode-tab active" data-mode="actor" onclick="switchMode('actor')">Actor</button>
+    <button class="mode-tab" data-mode="title" onclick="switchMode('title')">Title</button>
+    <button class="mode-tab" data-mode="genre" onclick="switchMode('genre')">Genre</button>
+  </div>
+
+  <div id="search-box">
+    <div id="search-box-inner">
+      <input id="query" placeholder="Search for an actor..." autocomplete="off"
+             oninput="onQueryInput()" onkeydown="if(event.key==='Enter') performSearch()">
+      <div id="suggestions"></div>
+    </div>
+    <button onclick="performSearch()">Search</button>
+  </div>
+
+  <div id="genrePanel" style="display:none;">
+    <h3>Movies</h3>
+    <div id="movieGenres" class="genre-chips"></div>
+    <div class="genre-keyword-row">
+      <div class="keyword-box-inner">
+        <input id="movieKeywordQuery" placeholder="Or search a theme/keyword (e.g. Martial Arts, Heist)..." autocomplete="off"
+               oninput="onKeywordInput('movie')" onkeydown="if(event.key==='Enter') event.preventDefault()">
+        <div id="movieKeywordSuggestions" class="keyword-suggestions"></div>
+      </div>
+    </div>
+    <div class="genre-keyword-row">
+      <div class="keyword-box-inner">
+        <input id="movieStudioQuery" placeholder="Or search a studio (e.g. Shaw Brothers, Golden Harvest, A24)..." autocomplete="off"
+               oninput="onStudioInput()" onkeydown="if(event.key==='Enter') event.preventDefault()">
+        <div id="movieStudioSuggestions" class="keyword-suggestions"></div>
+      </div>
+    </div>
+    <h3>TV Shows</h3>
+    <div id="tvGenres" class="genre-chips"></div>
+    <div class="genre-keyword-row">
+      <div class="keyword-box-inner">
+        <input id="tvKeywordQuery" placeholder="Or search a theme/keyword (e.g. Anime, Superhero)..." autocomplete="off"
+               oninput="onKeywordInput('tv')" onkeydown="if(event.key==='Enter') event.preventDefault()">
+        <div id="tvKeywordSuggestions" class="keyword-suggestions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="people"></div>
+
+  <div id="bio">
+    <img id="bioImg" src="" alt="">
+    <div class="bio-text">
+      <h2 id="bioName"></h2>
+      <div class="bio-meta" id="bioMeta"></div>
+      <div class="bio-summary collapsed" id="bioSummary"></div>
+      <span class="read-more" id="bioToggle" onclick="toggleBio()">Read more</span>
+    </div>
+  </div>
+
+  <div id="toolbar">
+    <label>Search titles: <input id="titleFilter" placeholder="Filter by name..." oninput="renderCredits()"></label>
+    <label>Movie Quality: <select id="radarrProfile"></select></label>
+    <label>TV Quality: <select id="sonarrProfile"></select></label>
+    <label>Sort:
+      <select id="sortMode" onchange="renderCredits()">
+        <option value="year_desc">Year (Newest first)</option>
+        <option value="year_asc">Year (Oldest first)</option>
+        <option value="name_asc">Title (A-Z)</option>
+        <option value="name_desc">Title (Z-A)</option>
+      </select>
+    </label>
+    <label>Show:
+      <select id="filterMode" onchange="renderCredits()">
+        <option value="all">All</option>
+        <option value="movie">Movies</option>
+        <option value="tv">TV Shows</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="credits"></div>
+  <div id="loadMoreWrap" style="display:none; text-align:center; margin-top:20px;">
+    <button onclick="loadMoreDiscover()">Load More</button>
+  </div>
+  </div>
+
+  <div id="settingsPage" style="display:none;"></div>
+
+  <div id="guidePage" style="display:none;">
+    <div class="modal-back" onclick="closeGuidePage()">← Back</div>
+    <h2 style="margin-top:0;">User Guide</h2>
+
+    <div id="adminGuideContent" style="display:none;" class="guide-layout">
+      <nav class="guide-nav">
+        <a href="#admin-searching">Searching</a>
+        <a href="#admin-viewing">Viewing a title</a>
+        <a href="#admin-adding">Adding titles</a>
+        <a href="#admin-bell">The bell — requests</a>
+        <a href="#admin-config">Settings → Configuration</a>
+        <a href="#admin-users">Settings → Users</a>
+        <a href="#admin-notify">Download-ready emails</a>
+      </nav>
+      <div class="guide-sections settings-form">
+        <div class="settings-group" id="admin-searching">
+          <h3>Searching</h3>
+          <p>Three tabs above the search box let you find titles different ways:</p>
+          <ul>
+            <li><b>Actor</b> — search a person's name, browse their full filmography.</li>
+            <li><b>Title</b> — search a movie or show directly by name. Also matches movies by
+              <i>collection</i> name (e.g. searching "Star Wars" finds "The Empire Strikes
+              Back" too, even though that's not in its own title).</li>
+            <li><b>Genre</b> — pick from official genre pills (Movies and TV are listed
+              separately), or use the "search a theme/keyword" box underneath for things that
+              aren't official genres (e.g. Martial Arts, Zombie, Heist), or the "search a
+              studio" box to browse a specific studio's catalog (e.g. Shaw Brothers, A24).</li>
+          </ul>
+        </div>
+        <div class="settings-group" id="admin-viewing">
+          <h3>Viewing a title</h3>
+          <p>Click any poster or title to open its detail popup: synopsis, rating, a "Part of
+            a Collection" section (if applicable, with an option to add every movie in the
+            collection at once), and a Cast list — click any cast member to jump straight into
+            Actor search for them.</p>
+          <p>A green <b>In Library</b> badge means it's already in Sonarr/Radarr. An amber
+            <b>Requested</b> badge means someone already has a pending or approved request for
+            it.</p>
+        </div>
+        <div class="settings-group" id="admin-adding">
+          <h3>Adding titles (you're an admin)</h3>
+          <p>As an admin, clicking <b>Add</b> sends the title straight to Sonarr/Radarr —
+            you'll pick the destination folder and quality profile right there. Requester
+            accounts see a <b>Request</b> button instead (see below).</p>
+        </div>
+        <div class="settings-group" id="admin-bell">
+          <h3>The 🔔 bell — reviewing requests</h3>
+          <p>When a requester submits a title, it shows up under the bell as a <b>Pending
+            Title Request</b>. You choose the destination folder there and click
+            <b>Approve</b> (which adds it to Sonarr/Radarr) or <b>Deny</b>. Denying emails the
+            requester (if they have an email on file) telling them to contact you. The same
+            panel shows <b>Pending Account Requests</b> from the public "Request an account"
+            signup page — approving one creates their account and emails them a temporary
+            password.</p>
+        </div>
+        <div class="settings-group" id="admin-config">
+          <h3>Settings → Configuration tab</h3>
+          <p>Your TMDB/Sonarr/Radarr connection details, which quality profiles requesters are
+            allowed to pick from, your root folders (add as many as you need — Movies, Kids
+            Movies, Anime, whatever — each tagged Movie or TV), SMTP settings for outgoing
+            email, a manual "Check Now" button for the hourly download-ready check (see
+            below), and your own password change.</p>
+        </div>
+        <div class="settings-group" id="admin-users">
+          <h3>Settings → Users tab</h3>
+          <p>Add accounts directly (with an optional email, needed for that user to receive
+            notifications), rename a username (e.g. to fix a typo — click <b>✎ Rename</b>;
+            any request history moves with it), remove accounts, or change an existing user's
+            role between Admin and Requester right from the dropdown next to their name. You
+            can't change your own role or remove yourself, and the system won't let you demote
+            the last remaining admin.</p>
+        </div>
+        <div class="settings-group" id="admin-notify">
+          <h3>Download-ready notifications</h3>
+          <p>Once you approve a request, an hourly background check looks in the actual root
+            folder for a matching file. The first time it finds one, it emails the requester
+            that it's ready to watch — and only ever sends that email once per request.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="requesterGuideContent" style="display:none;" class="guide-layout">
+      <nav class="guide-nav">
+        <a href="#req-searching">Searching</a>
+        <a href="#req-viewing">Viewing a title</a>
+        <a href="#req-requesting">Requesting a title</a>
+        <a href="#req-bell">The bell — your notifications</a>
+        <a href="#req-password">Changing your password</a>
+      </nav>
+      <div class="guide-sections settings-form">
+        <div class="settings-group" id="req-searching">
+          <h3>Searching</h3>
+          <p>Three tabs above the search box let you find titles different ways:</p>
+          <ul>
+            <li><b>Actor</b> — search a person's name, browse their full filmography.</li>
+            <li><b>Title</b> — search a movie or show directly by name.</li>
+            <li><b>Genre</b> — pick from genre pills, or use the search boxes underneath for
+              specific themes or studios.</li>
+          </ul>
+        </div>
+        <div class="settings-group" id="req-viewing">
+          <h3>Viewing a title</h3>
+          <p>Click any poster or title to see its synopsis, rating, cast (click a cast member
+            to jump into Actor search for them), and any related movies in the same
+            collection.</p>
+          <p>A green <b>In Library</b> badge means it's already available. An amber
+            <b>Requested</b> badge means it's already pending — no need to request it again.</p>
+        </div>
+        <div class="settings-group" id="req-requesting">
+          <h3>Requesting a title</h3>
+          <p>Click <b>Request</b> on anything you want added. You don't choose which folder it
+            goes into — the admin handles that when reviewing your request, so nothing ever
+            ends up in the wrong place.</p>
+        </div>
+        <div class="settings-group" id="req-bell">
+          <h3>The 🔔 bell — your notifications</h3>
+          <p>When the admin approves or denies one of your requests, the bell lights up. Click
+            it to see what happened. If you provided an email when your account was set up,
+            you'll also get an email once your approved title finishes downloading and is
+            ready to watch.</p>
+        </div>
+        <div class="settings-group" id="req-password">
+          <h3>Changing your password</h3>
+          <p>Open Settings (gear icon) to change your password at any time.</p>
+        </div>
+      </div>
+    </div>
+    <p class="guide-support-footer">
+      Enjoying TheEntertainmentIndex?
+      <a href="https://buymeacoffee.com/boostwano" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+    </p>
+  </div>
+</div>
+
+<div id="modalOverlay" onclick="if(event.target===this) closeModal()">
+  <div id="modalCard">
+    <button id="modalClose" onclick="closeModal()">&times;</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const TMDB_IMG = "https://image.tmdb.org/t/p/w200";
+const TMDB_IMG_LARGE = "https://image.tmdb.org/t/p/w300";
+let radarrProfiles = [], sonarrProfiles = [];
+let currentCredits = [];
+let rootFoldersCache = [];
+let currentUser = { username: null, role: null };
+
+async function loadMe() {
+  const res = await fetch('/api/me');
+  const me = await res.json();
+  currentUser = me;
+  const usernameLabel = document.getElementById('usernameLabel');
+  if (me.username) {
+    usernameLabel.textContent = me.role === 'admin' ? `${me.username} (admin)` : me.username;
+    usernameLabel.style.display = 'flex';
+  } else {
+    usernameLabel.style.display = 'none';
+  }
+  const requestsBtn = document.getElementById('requestsBtn');
+  const banner = document.getElementById('requestsBanner');
+  const badge = document.getElementById('requestsBadge');
+  if (me.role === 'admin') {
+    requestsBtn.style.display = 'flex';
+    const total = (me.pending_requests || 0) + (me.pending_registrations || 0);
+    if (total > 0) {
+      badge.textContent = total;
+      badge.style.display = 'flex';
+      banner.style.display = 'block';
+      const parts = [];
+      if (me.pending_requests) parts.push(`${me.pending_requests} title request${me.pending_requests === 1 ? '' : 's'}`);
+      if (me.pending_registrations) parts.push(`${me.pending_registrations} account request${me.pending_registrations === 1 ? '' : 's'}`);
+      banner.innerHTML = `You have ${parts.join(' and ')} waiting — <a onclick="openBell()">review now</a>.`;
+    } else {
+      badge.style.display = 'none';
+      banner.style.display = 'none';
+    }
+  } else if (me.role === 'requester') {
+    requestsBtn.style.display = 'flex';
+    if (me.unseen_notifications > 0) {
+      badge.textContent = me.unseen_notifications;
+      badge.style.display = 'flex';
+      banner.style.display = 'block';
+      banner.innerHTML = `You have ${me.unseen_notifications} update${me.unseen_notifications === 1 ? '' : 's'} on your requests — <a onclick="openBell()">view now</a>.`;
+    } else {
+      badge.style.display = 'none';
+      banner.style.display = 'none';
+    }
+  } else {
+    requestsBtn.style.display = 'none';
+    banner.style.display = 'none';
+  }
+}
+
+function openBell() {
+  if (currentUser.role === 'admin') {
+    openRequests();
+  } else {
+    openMyNotifications();
+  }
+}
+
+async function openMyNotifications() {
+  const res = await fetch('/api/my-notifications');
+  const items = await res.json();
+  const rows = items.length
+    ? items.map(r => {
+        const img = r.poster_path ? `${TMDB_IMG}${r.poster_path}` : '';
+        const statusLabel = r.status === 'approved' ? 'Approved' : 'Denied';
+        const statusClass = r.status === 'approved' ? 'ok' : 'err';
+        return `
+          <div class="req-row">
+            <img src="${img}" onerror="this.style.display='none'">
+            <div class="req-info">
+              <div class="req-title">${r.title} ${r.year ? '(' + r.year + ')' : ''}</div>
+              <div class="req-meta">${r.media_type.toUpperCase()}</div>
+            </div>
+            <div class="status ${statusClass}" style="font-weight:700;">${statusLabel}</div>
+          </div>
+        `;
+      }).join('')
+    : `<div class="hint">No new updates.</div>`;
+  document.getElementById('modalBody').innerHTML = `
+    <h2 style="margin-top:0;">Your Request Updates</h2>
+    ${rows}
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+  if (items.length) {
+    await fetch('/api/my-notifications/ack', { method: 'POST' });
+    document.getElementById('requestsBadge').style.display = 'none';
+    document.getElementById('requestsBanner').style.display = 'none';
+  }
+}
+
+async function loadProfiles() {
+  try {
+    const [r, s] = await Promise.all([
+      fetch('/api/profiles/radarr').then(r => r.json()),
+      fetch('/api/profiles/sonarr').then(r => r.json())
+    ]);
+    if (currentUser.role === 'admin') {
+      radarrProfiles = r;
+      sonarrProfiles = s;
+    } else {
+      radarrProfiles = allowedRadarrProfileIds.length ? r.filter(p => allowedRadarrProfileIds.includes(p.id)) : r;
+      sonarrProfiles = allowedSonarrProfileIds.length ? s.filter(p => allowedSonarrProfileIds.includes(p.id)) : s;
+    }
+    const rSel = document.getElementById('radarrProfile');
+    const sSel = document.getElementById('sonarrProfile');
+    rSel.innerHTML = radarrProfiles.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    sSel.innerHTML = sonarrProfiles.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  } catch (e) {
+    console.warn('Could not load quality profiles, check Settings.', e);
+  }
+}
+
+let allowedRadarrProfileIds = [];
+let allowedSonarrProfileIds = [];
+let defaultSonarrProfileId = null;
+
+async function checkConfig() {
+  const res = await fetch('/api/config');
+  const cfg = await res.json();
+  rootFoldersCache = cfg.root_folders || [];
+  allowedRadarrProfileIds = cfg.allowed_radarr_profile_ids || [];
+  allowedSonarrProfileIds = cfg.allowed_sonarr_profile_ids || [];
+  document.getElementById('configBanner').style.display = cfg.configured ? 'none' : 'block';
+  if (cfg.configured) loadProfiles();
+  return cfg;
+}
+
+async function init() {
+  await loadMe();
+  await checkConfig();
+}
+init();
+
+async function openRequests() {
+  const [reqRes, regRes, cfg] = await Promise.all([
+    fetch('/api/requests').then(r => r.json()),
+    fetch('/api/registrations').then(r => r.json()),
+    fetch('/api/config').then(r => r.json())
+  ]);
+  rootFoldersCache = cfg.root_folders || [];
+  const pending = reqRes.filter(r => r.status === 'pending');
+  const rows = pending.length
+    ? pending.map(r => {
+        const img = r.poster_path ? `${TMDB_IMG}${r.poster_path}` : '';
+        return `
+          <div class="req-row" data-id="${r.id}">
+            <img src="${img}" onerror="this.style.display='none'">
+            <div class="req-info">
+              <div class="req-title">${r.title} ${r.year ? '(' + r.year + ')' : ''}</div>
+              <div class="req-meta">${r.media_type.toUpperCase()} · requested by ${r.requested_by}</div>
+            </div>
+            <div class="req-actions">
+              <select class="dest">${destOptionsFor(r.media_type)}</select>
+              <button onclick="handleRequest('${r.id}', 'approve', this)">Approve</button>
+              <button class="deny" onclick="handleRequest('${r.id}', 'deny', this)">Deny</button>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : `<div class="hint">No pending title requests.</div>`;
+
+  const regRows = regRes.length
+    ? regRes.map(r => `
+        <div class="req-row" data-reg-id="${r.id}">
+          <div class="req-info">
+            <div class="req-title">${r.username}</div>
+            <div class="req-meta">${r.email}</div>
+          </div>
+          <div class="req-actions">
+            <button onclick="handleRegistration('${r.id}', 'approve', this)">Approve</button>
+            <button class="deny" onclick="handleRegistration('${r.id}', 'deny', this)">Deny</button>
+          </div>
+        </div>
+      `).join('')
+    : `<div class="hint">No pending account requests.</div>`;
+
+  document.getElementById('modalBody').innerHTML = `
+    <h2 style="margin-top:0;">Pending Title Requests</h2>
+    ${rows}
+    <h2>Pending Account Requests</h2>
+    ${regRows}
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+async function handleRegistration(id, action, btn) {
+  const actionsEl = btn.closest('.req-actions');
+  actionsEl.querySelectorAll('button').forEach(b => b.disabled = true);
+  const res = await fetch(`/api/registrations/${id}/${action}`, { method: 'POST' });
+  const data = await res.json();
+  if (res.ok) {
+    btn.closest('.req-row').remove();
+    if (action === 'approve' && data.email_sent === false) {
+      alert(`Account created, but the email could not be sent (${data.email_error || 'unknown error'}).\n\nTemporary password: ${data.temp_password}\n\nShare this with the user manually.`);
+    }
+    loadMe();
+  } else {
+    alert(data.error || 'Failed');
+    actionsEl.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+
+async function handleRequest(id, action, btn) {
+  const actionsEl = btn.closest('.req-actions');
+  actionsEl.querySelectorAll('button').forEach(b => b.disabled = true);
+  const body = action === 'approve' ? { destination: actionsEl.querySelector('.dest').value } : {};
+  const res = await fetch(`/api/requests/${id}/${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (res.ok) {
+    btn.closest('.req-row').remove();
+    loadMe();
+  } else {
+    alert(data.error || 'Failed');
+    btn.closest('.req-actions').querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+
+function destOptionsFor(mediaType) {
+  const type = mediaType === 'movie' ? 'movie' : 'tv';
+  const matches = rootFoldersCache.filter(rf => rf.type === type);
+  if (!matches.length) {
+    return `<option value="">No root folders configured</option>`;
+  }
+  return matches.map(rf => `<option value="${rf.id}">${rf.label}</option>`).join('');
+}
+
+function fieldRow(label, id, value, type = 'text') {
+  return `
+    <div class="settings-row">
+      <label for="${id}">${label}</label>
+      <input id="${id}" type="${type}" value="${(value || '').replace(/"/g, '&quot;')}">
+    </div>
+  `;
+}
+
+let editingRootFolders = [];
+
+function rootFolderRowHtml(rf, idx) {
+  return `
+    <div class="rf-row" data-idx="${idx}">
+      <input class="rf-label" placeholder="Label (e.g. Anime)" value="${(rf.label || '').replace(/"/g, '&quot;')}">
+      <input class="rf-path" placeholder="/data/Anime" value="${(rf.path || '').replace(/"/g, '&quot;')}">
+      <select class="rf-type">
+        <option value="movie" ${rf.type === 'movie' ? 'selected' : ''}>Movie</option>
+        <option value="tv" ${rf.type === 'tv' ? 'selected' : ''}>TV</option>
+      </select>
+      <button class="rf-remove" onclick="removeRootFolderRow(${idx})" title="Remove">&times;</button>
+    </div>
+  `;
+}
+
+function renderRootFolderRows() {
+  document.getElementById('rfRows').innerHTML = editingRootFolders.map(rootFolderRowHtml).join('');
+}
+
+function addRootFolderRow() {
+  syncRootFoldersFromDom();
+  editingRootFolders.push({ id: '', label: '', path: '', type: 'movie' });
+  renderRootFolderRows();
+}
+
+function removeRootFolderRow(idx) {
+  syncRootFoldersFromDom();
+  editingRootFolders.splice(idx, 1);
+  renderRootFolderRows();
+}
+
+function syncRootFoldersFromDom() {
+  const rows = document.querySelectorAll('#rfRows .rf-row');
+  rows.forEach((row, i) => {
+    editingRootFolders[i] = {
+      id: editingRootFolders[i]?.id || '',
+      label: row.querySelector('.rf-label').value.trim(),
+      path: row.querySelector('.rf-path').value.trim(),
+      type: row.querySelector('.rf-type').value,
+    };
+  });
+}
+
+async function openSettings() {
+  const isAdmin = currentUser.role === 'admin';
+
+  const configTab = `
+      <div class="settings-group">
+        <h3>TMDB</h3>
+        ${fieldRow('API Key', 'cfg_tmdb_api_key', '', 'password')}
+        <div class="settings-actions">
+          <span class="test-result" id="test_tmdb"></span>
+          <button onclick="testConn('tmdb')">Test</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h3>Sonarr</h3>
+        ${fieldRow('URL', 'cfg_sonarr_url', '')}
+        ${fieldRow('API Key', 'cfg_sonarr_api_key', '', 'password')}
+        <div class="settings-row" style="align-items:flex-start;">
+          <label>Requester TV Profiles</label>
+          <div id="sonarrProfileChecks" class="profile-checks"></div>
+        </div>
+        <div class="hint">Leave all unchecked to show every profile to requesters.</div>
+        <div class="settings-actions">
+          <span class="test-result" id="test_sonarr"></span>
+          <button onclick="testConn('sonarr')">Test</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h3>Radarr</h3>
+        ${fieldRow('URL', 'cfg_radarr_url', '')}
+        ${fieldRow('API Key', 'cfg_radarr_api_key', '', 'password')}
+        <div class="settings-row" style="align-items:flex-start;">
+          <label>Requester Movie Profiles</label>
+          <div id="radarrProfileChecks" class="profile-checks"></div>
+        </div>
+        <div class="hint">Leave all unchecked to show every profile to requesters.</div>
+        <div class="settings-actions">
+          <span class="test-result" id="test_radarr"></span>
+          <button onclick="testConn('radarr')">Test</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h3>Notifications</h3>
+        ${fieldRow('Admin Email', 'cfg_notify_email', '')}
+        <div class="hint">Sent to this address whenever a requester submits a new title.</div>
+        ${fieldRow('SMTP Host', 'cfg_smtp_host', '')}
+        ${fieldRow('SMTP Port', 'cfg_smtp_port', '')}
+        ${fieldRow('SMTP Username', 'cfg_smtp_username', '')}
+        ${fieldRow('SMTP Password', 'cfg_smtp_password', '', 'password')}
+        ${fieldRow('From Address', 'cfg_smtp_from', '')}
+        <div class="settings-row">
+          <label for="cfg_smtp_use_tls">Use TLS</label>
+          <input id="cfg_smtp_use_tls" type="checkbox" style="width:auto;flex:0;">
+        </div>
+        <div class="settings-actions">
+          <span class="test-result" id="test_email"></span>
+          <button onclick="testConn('email')">Send Test Email</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h3>Root Folders</h3>
+        <div class="rf-header">
+          <span>Label</span><span>Path (inside Sonarr/Radarr container)</span><span>Type</span><span></span>
+        </div>
+        <div id="rfRows"></div>
+        <button type="button" onclick="addRootFolderRow()">+ Add root folder</button>
+      </div>
+      <div class="settings-group">
+        <h3>Download Notifications</h3>
+        <div class="hint">Checks approved requests' root folders every hour and emails the
+          requester once their title is found. Use this button to test it immediately
+          instead of waiting.</div>
+        <div class="settings-actions">
+          <span class="test-result" id="checkDownloadsStatus"></span>
+          <button type="button" onclick="checkDownloadsNow()">Check Now</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h3>Account</h3>
+        ${fieldRow('Current Password', 'pw_current', '', 'password')}
+        ${fieldRow('New Password', 'pw_new', '', 'password')}
+        <div class="settings-actions">
+          <span class="test-result" id="pwStatus"></span>
+          <button type="button" onclick="changePassword()">Change Password</button>
+        </div>
+      </div>
+      <div class="settings-actions">
+        <span class="status" id="settingsStatus"></span>
+        <button onclick="saveSettings()">Save</button>
+      </div>
+  `;
+
+  const usersTab = `
+      <div class="settings-group" style="border-top:none; padding-top:0;">
+        <div id="userList"></div>
+        <div class="settings-row">
+          <label>New username</label>
+          <input id="newUsername" placeholder="Username">
+        </div>
+        <div class="settings-row">
+          <label>Email (optional)</label>
+          <input id="newUserEmail" type="email" placeholder="For request notifications">
+        </div>
+        <div class="settings-row">
+          <label>New password</label>
+          <input id="newUserPassword" type="password" placeholder="At least 8 characters">
+        </div>
+        <div class="settings-row">
+          <label>Role</label>
+          <select id="newUserRole">
+            <option value="requester">Requester</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="settings-actions">
+          <span class="test-result" id="userStatus"></span>
+          <button type="button" onclick="addUser()">+ Add User</button>
+        </div>
+      </div>
+  `;
+
+  const adminBody = isAdmin ? `
+    <div id="settingsTabs">
+      <button class="mode-tab active" data-settings-tab="config" onclick="switchSettingsTab('config')">Configuration</button>
+      <button class="mode-tab" data-settings-tab="users" onclick="switchSettingsTab('users')">Users</button>
+    </div>
+    <div id="settingsTabConfig" class="settings-form">${configTab}</div>
+    <div id="settingsTabUsers" class="settings-form" style="display:none;">${usersTab}</div>
+  ` : `
+    <div class="settings-form">
+      <div class="settings-group">
+        <h3>Account</h3>
+        ${fieldRow('Current Password', 'pw_current', '', 'password')}
+        ${fieldRow('New Password', 'pw_new', '', 'password')}
+        <div class="settings-actions">
+          <span class="test-result" id="pwStatus"></span>
+          <button type="button" onclick="changePassword()">Change Password</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('settingsPage').innerHTML = `
+    <div class="modal-back" onclick="closeSettingsPage()">← Back</div>
+    <h2 style="margin-top:0;">Settings</h2>
+    ${adminBody}
+  `;
+  document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('settingsPage').style.display = 'block';
+  window.scrollTo(0, 0);
+
+  if (isAdmin) {
+    const cfg = await (await fetch('/api/config')).json();
+    editingRootFolders = (cfg.root_folders || []).map(rf => ({ ...rf }));
+    document.getElementById('cfg_tmdb_api_key').value = cfg.tmdb_api_key || '';
+    document.getElementById('cfg_sonarr_url').value = cfg.sonarr_url || '';
+    document.getElementById('cfg_sonarr_api_key').value = cfg.sonarr_api_key || '';
+    document.getElementById('cfg_radarr_url').value = cfg.radarr_url || '';
+    document.getElementById('cfg_radarr_api_key').value = cfg.radarr_api_key || '';
+    document.getElementById('cfg_notify_email').value = cfg.notify_email || '';
+    document.getElementById('cfg_smtp_host').value = cfg.smtp_host || '';
+    document.getElementById('cfg_smtp_port').value = cfg.smtp_port || '';
+    document.getElementById('cfg_smtp_username').value = cfg.smtp_username || '';
+    document.getElementById('cfg_smtp_password').value = cfg.smtp_password || '';
+    document.getElementById('cfg_smtp_from').value = cfg.smtp_from || '';
+    document.getElementById('cfg_smtp_use_tls').checked = cfg.smtp_use_tls !== false;
+    renderRootFolderRows();
+    loadUserList();
+    populateProfileCheckboxes(cfg.allowed_radarr_profile_ids || [], cfg.allowed_sonarr_profile_ids || []);
+  }
+}
+
+function switchSettingsTab(tab) {
+  document.querySelectorAll('#settingsTabs .mode-tab').forEach(t => t.classList.toggle('active', t.dataset.settingsTab === tab));
+  document.getElementById('settingsTabConfig').style.display = tab === 'config' ? 'flex' : 'none';
+  document.getElementById('settingsTabUsers').style.display = tab === 'users' ? 'flex' : 'none';
+}
+
+function closeSettingsPage() {
+  document.getElementById('settingsPage').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'block';
+}
+
+function openGuide() {
+  const isAdmin = currentUser.role === 'admin';
+  document.getElementById('adminGuideContent').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('requesterGuideContent').style.display = isAdmin ? 'none' : 'flex';
+  document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('settingsPage').style.display = 'none';
+  document.getElementById('guidePage').style.display = 'block';
+  window.scrollTo(0, 0);
+  initGuideScrollSpy(isAdmin ? 'adminGuideContent' : 'requesterGuideContent');
+}
+
+function closeGuidePage() {
+  document.getElementById('guidePage').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'block';
+}
+
+function initGuideScrollSpy(activeContentId) {
+  const content = document.getElementById(activeContentId);
+  const nav = content.querySelector('.guide-nav');
+  const links = Array.from(nav.querySelectorAll('a'));
+  const sections = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
+
+  function setActive(id) {
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+  }
+  setActive(sections[0] && sections[0].id);
+
+  links.forEach(a => {
+    a.onclick = (e) => {
+      e.preventDefault();
+      const target = document.getElementById(a.getAttribute('href').slice(1));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActive(a.getAttribute('href').slice(1));
+    };
+  });
+
+  if (content._guideSpyObserver) content._guideSpyObserver.disconnect();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) setActive(entry.target.id);
+    });
+  }, { root: null, rootMargin: '-80px 0px -70% 0px', threshold: 0 });
+  sections.forEach(s => s && observer.observe(s));
+  content._guideSpyObserver = observer;
+}
+
+async function populateProfileCheckboxes(allowedRadarrIds, allowedSonarrIds) {
+  try {
+    const [r, s] = await Promise.all([
+      fetch('/api/profiles/radarr').then(r => r.json()),
+      fetch('/api/profiles/sonarr').then(r => r.json())
+    ]);
+    const rContainer = document.getElementById('radarrProfileChecks');
+    const sContainer = document.getElementById('sonarrProfileChecks');
+    rContainer.innerHTML = r.map(p => `
+      <label class="profile-check-item">
+        <input type="checkbox" value="${p.id}" ${allowedRadarrIds.includes(p.id) ? 'checked' : ''}>
+        ${p.name}
+      </label>
+    `).join('');
+    sContainer.innerHTML = s.map(p => `
+      <label class="profile-check-item">
+        <input type="checkbox" value="${p.id}" ${allowedSonarrIds.includes(p.id) ? 'checked' : ''}>
+        ${p.name}
+      </label>
+    `).join('');
+  } catch (e) {
+    console.warn('Could not load quality profiles.', e);
+  }
+}
+
+async function loadUserList() {
+  const res = await fetch('/api/users');
+  const users = await res.json();
+  const el = document.getElementById('userList');
+  const isSelf = (name) => name === currentUser.username;
+  el.innerHTML = users.map(u => `
+    <div class="settings-row">
+      <label style="width:auto;flex:1;">${u.username} ${u.email ? `<span class="hint" style="display:inline;">(${u.email})</span>` : ''}</label>
+      <button type="button" onclick="renameUser('${u.username}')" style="background:transparent;color:var(--text);border:1px solid var(--border);" title="Rename username">✎ Rename</button>
+      <select onchange="changeUserRole('${u.username}', this)" ${isSelf(u.username) ? 'disabled title="Cannot change your own role"' : ''}>
+        <option value="requester" ${u.role === 'requester' ? 'selected' : ''}>Requester</option>
+        <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+      </select>
+      <button type="button" onclick="removeUser('${u.username}')" style="background:transparent;color:var(--err);border:1px solid var(--border);">Remove</button>
+    </div>
+  `).join('') || `<div class="hint" style="margin:0 0 8px;">No users yet.</div>`;
+}
+
+async function renameUser(username) {
+  const newUsername = prompt(`Rename "${username}" to:`, username);
+  if (!newUsername || newUsername.trim() === '' || newUsername === username) return;
+  const res = await fetch(`/api/users/${encodeURIComponent(username)}/rename`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ new_username: newUsername.trim() })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    loadUserList();
+    if (username === currentUser.username) {
+      currentUser.username = newUsername.trim();
+    }
+  } else {
+    alert(data.error || 'Could not rename user');
+  }
+}
+
+async function changeUserRole(username, select) {
+  const newRole = select.value;
+  const res = await fetch(`/api/users/${encodeURIComponent(username)}/role`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: newRole })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.error || 'Could not change role');
+    loadUserList();
+  }
+}
+
+async function addUser() {
+  const username = document.getElementById('newUsername').value.trim();
+  const email = document.getElementById('newUserEmail').value.trim();
+  const password = document.getElementById('newUserPassword').value;
+  const role = document.getElementById('newUserRole').value;
+  const statusEl = document.getElementById('userStatus');
+  const res = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, email, password, role })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    statusEl.textContent = 'Added';
+    statusEl.className = 'test-result status ok';
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newUserEmail').value = '';
+    document.getElementById('newUserPassword').value = '';
+    loadUserList();
+  } else {
+    statusEl.textContent = data.error || 'Failed';
+    statusEl.className = 'test-result status err';
+  }
+}
+
+async function checkDownloadsNow() {
+  const statusEl = document.getElementById('checkDownloadsStatus');
+  statusEl.textContent = 'Checking...';
+  statusEl.className = 'test-result';
+  const res = await fetch('/api/check-downloads-now', { method: 'POST' });
+  if (res.ok) {
+    statusEl.textContent = 'Done';
+    statusEl.className = 'test-result status ok';
+  } else {
+    statusEl.textContent = 'Failed';
+    statusEl.className = 'test-result status err';
+  }
+}
+
+async function removeUser(username) {
+  const res = await fetch(`/api/users/${encodeURIComponent(username)}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (res.ok) {
+    loadUserList();
+  } else {
+    alert(data.error || 'Could not remove user');
+  }
+}
+
+async function changePassword() {
+  const current = document.getElementById('pw_current').value;
+  const newPw = document.getElementById('pw_new').value;
+  const statusEl = document.getElementById('pwStatus');
+  if (!current || !newPw) {
+    statusEl.textContent = 'Fill in both fields';
+    statusEl.className = 'test-result status err';
+    return;
+  }
+  const res = await fetch('/api/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ current_password: current, new_password: newPw })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    statusEl.textContent = 'Password changed';
+    statusEl.className = 'test-result status ok';
+    document.getElementById('pw_current').value = '';
+    document.getElementById('pw_new').value = '';
+  } else {
+    statusEl.textContent = data.error || 'Failed';
+    statusEl.className = 'test-result status err';
+  }
+}
+
+async function testConn(service) {
+  const fieldMap = {
+    tmdb: ['cfg_tmdb_api_key'],
+    sonarr: ['cfg_sonarr_url', 'cfg_sonarr_api_key'],
+    radarr: ['cfg_radarr_url', 'cfg_radarr_api_key'],
+  };
+  const resultEl = document.getElementById(`test_${service}`);
+  resultEl.textContent = 'Saving & testing...';
+  resultEl.className = 'test-result';
+  await saveSettings(true);
+  const res = await fetch(`/api/test/${service}`);
+  const data = await res.json();
+  resultEl.textContent = data.ok ? 'Connected' : 'Failed';
+  resultEl.className = 'test-result ' + (data.ok ? 'status ok' : 'status err');
+}
+
+async function saveSettings(silent) {
+  syncRootFoldersFromDom();
+  const body = {
+    tmdb_api_key: document.getElementById('cfg_tmdb_api_key').value.trim(),
+    sonarr_url: document.getElementById('cfg_sonarr_url').value.trim(),
+    sonarr_api_key: document.getElementById('cfg_sonarr_api_key').value.trim(),
+    radarr_url: document.getElementById('cfg_radarr_url').value.trim(),
+    radarr_api_key: document.getElementById('cfg_radarr_api_key').value.trim(),
+    notify_email: document.getElementById('cfg_notify_email').value.trim(),
+    smtp_host: document.getElementById('cfg_smtp_host').value.trim(),
+    smtp_port: parseInt(document.getElementById('cfg_smtp_port').value) || 587,
+    smtp_username: document.getElementById('cfg_smtp_username').value.trim(),
+    smtp_password: document.getElementById('cfg_smtp_password').value,
+    smtp_from: document.getElementById('cfg_smtp_from').value.trim(),
+    smtp_use_tls: document.getElementById('cfg_smtp_use_tls').checked,
+    allowed_radarr_profile_ids: Array.from(document.querySelectorAll('#radarrProfileChecks input:checked')).map(el => parseInt(el.value)),
+    allowed_sonarr_profile_ids: Array.from(document.querySelectorAll('#sonarrProfileChecks input:checked')).map(el => parseInt(el.value)),
+    root_folders: editingRootFolders.filter(rf => rf.label && rf.path),
+  };
+  const res = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  rootFoldersCache = data.root_folders || [];
+  if (!silent) {
+    const statusEl = document.getElementById('settingsStatus');
+    statusEl.textContent = 'Saved!';
+    statusEl.className = 'status ok';
+    checkConfig();
+  }
+}
+
+let currentMode = 'actor';
+let discoverState = { type: 'genre', mediaType: null, genreId: null, page: 1, totalPages: 1 };
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('search-box').style.display = mode === 'genre' ? 'none' : 'flex';
+  document.getElementById('genrePanel').style.display = mode === 'genre' ? 'block' : 'none';
+  document.getElementById('people').innerHTML = '';
+  document.getElementById('bio').style.display = 'none';
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('credits').innerHTML = '';
+  document.getElementById('loadMoreWrap').style.display = 'none';
+  document.getElementById('suggestions').style.display = 'none';
+  currentCredits = [];
+  const query = document.getElementById('query');
+  query.value = '';
+  query.placeholder = mode === 'title' ? 'Search for a movie or TV show...' : 'Search for an actor...';
+  if (mode === 'genre') loadGenres();
+}
+
+function performSearch() {
+  if (currentMode === 'actor') searchPerson();
+  else if (currentMode === 'title') searchTitle();
+}
+
+async function searchTitle() {
+  const q = document.getElementById('query').value.trim();
+  if (!q) return;
+  const res = await fetch(`/api/search/title?q=${encodeURIComponent(q)}`);
+  currentCredits = await res.json();
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('loadMoreWrap').style.display = 'none';
+  document.getElementById('titleFilter').value = '';
+  loadLibraryStatus();
+  renderCredits();
+}
+
+async function loadGenres() {
+  const res = await fetch('/api/genres');
+  const data = await res.json();
+  document.getElementById('movieGenres').innerHTML = data.movie
+    .map(g => `<button class="genre-chip" onclick="selectGenre('movie', ${g.id}, this)">${g.name}</button>`).join('');
+  document.getElementById('tvGenres').innerHTML = data.tv
+    .map(g => `<button class="genre-chip" onclick="selectGenre('tv', ${g.id}, this)">${g.name}</button>`).join('');
+}
+
+async function selectGenre(mediaType, genreId, btn) {
+  document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  clearKeywordInputs();
+  await runDiscover(mediaType, { genreId });
+}
+
+async function runDiscover(mediaType, { genreId, keywordId, companyId }) {
+  discoverState = { mediaType, genreId: genreId || null, keywordId: keywordId || null, companyId: companyId || null, page: 1, totalPages: 1 };
+  const params = new URLSearchParams({ page: '1' });
+  if (genreId) params.set('genre_id', genreId);
+  if (keywordId) params.set('keyword_id', keywordId);
+  if (companyId) params.set('company_id', companyId);
+  const res = await fetch(`/api/discover/${mediaType}?${params}`);
+  const data = await res.json();
+  currentCredits = data.items;
+  discoverState.totalPages = data.total_pages;
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('titleFilter').value = '';
+  document.getElementById('loadMoreWrap').style.display = discoverState.page < discoverState.totalPages ? 'block' : 'none';
+  loadLibraryStatus();
+  renderCredits();
+}
+
+async function loadMoreDiscover() {
+  discoverState.page += 1;
+  const params = new URLSearchParams({ page: String(discoverState.page) });
+  if (discoverState.genreId) params.set('genre_id', discoverState.genreId);
+  if (discoverState.keywordId) params.set('keyword_id', discoverState.keywordId);
+  if (discoverState.companyId) params.set('company_id', discoverState.companyId);
+  const res = await fetch(`/api/discover/${discoverState.mediaType}?${params}`);
+  const data = await res.json();
+  currentCredits = currentCredits.concat(data.items);
+  document.getElementById('loadMoreWrap').style.display = discoverState.page < data.total_pages ? 'block' : 'none';
+  renderCredits();
+}
+
+function clearKeywordInputs() {
+  document.getElementById('movieKeywordQuery').value = '';
+  document.getElementById('tvKeywordQuery').value = '';
+  document.getElementById('movieKeywordSuggestions').style.display = 'none';
+  document.getElementById('tvKeywordSuggestions').style.display = 'none';
+  document.getElementById('movieStudioQuery').value = '';
+  document.getElementById('movieStudioSuggestions').style.display = 'none';
+}
+
+let keywordTimers = { movie: null, tv: null };
+
+function onKeywordInput(mediaType) {
+  clearTimeout(keywordTimers[mediaType]);
+  const input = document.getElementById(mediaType + 'KeywordQuery');
+  const box = document.getElementById(mediaType + 'KeywordSuggestions');
+  const q = input.value.trim();
+  if (!q) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  keywordTimers[mediaType] = setTimeout(async () => {
+    const res = await fetch(`/api/keywords?q=${encodeURIComponent(q)}`);
+    const results = await res.json();
+    box.innerHTML = '';
+    if (!results.length) { box.style.display = 'none'; return; }
+    results.forEach(k => {
+      const item = document.createElement('div');
+      item.className = 'keyword-suggestion-item';
+      item.textContent = k.name;
+      item.onclick = () => {
+        input.value = k.name;
+        box.style.display = 'none';
+        document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('selected'));
+        runDiscover(mediaType, { keywordId: k.id });
+      };
+      box.appendChild(item);
+    });
+    box.style.display = 'block';
+  }, 300);
+}
+
+let studioTimer = null;
+
+function onStudioInput() {
+  clearTimeout(studioTimer);
+  const input = document.getElementById('movieStudioQuery');
+  const box = document.getElementById('movieStudioSuggestions');
+  const q = input.value.trim();
+  if (!q) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  studioTimer = setTimeout(async () => {
+    const res = await fetch(`/api/companies?q=${encodeURIComponent(q)}`);
+    const results = await res.json();
+    box.innerHTML = '';
+    if (!results.length) { box.style.display = 'none'; return; }
+    results.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'keyword-suggestion-item';
+      item.textContent = c.name;
+      item.onclick = () => {
+        input.value = c.name;
+        box.style.display = 'none';
+        document.querySelectorAll('.genre-chip').forEach(el => el.classList.remove('selected'));
+        runDiscover('movie', { companyId: c.id });
+      };
+      box.appendChild(item);
+    });
+    box.style.display = 'block';
+  }, 300);
+}
+
+document.addEventListener('click', (e) => {
+  ['movie', 'tv'].forEach(mediaType => {
+    const boxInner = document.getElementById(mediaType + 'KeywordQuery').closest('.keyword-box-inner');
+    if (boxInner && !boxInner.contains(e.target)) {
+      document.getElementById(mediaType + 'KeywordSuggestions').style.display = 'none';
+    }
+  });
+  const studioBoxInner = document.getElementById('movieStudioQuery').closest('.keyword-box-inner');
+  if (studioBoxInner && !studioBoxInner.contains(e.target)) {
+    document.getElementById('movieStudioSuggestions').style.display = 'none';
+  }
+});
+
+let suggestTimer = null;
+
+function onQueryInput() {
+  if (currentMode !== 'actor') return;
+  clearTimeout(suggestTimer);
+  const q = document.getElementById('query').value.trim();
+  const box = document.getElementById('suggestions');
+  if (!q) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  suggestTimer = setTimeout(async () => {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    const people = await res.json();
+    box.innerHTML = '';
+    if (!people.length) { box.style.display = 'none'; return; }
+    people.slice(0, 8).forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'suggestion-item';
+      const img = p.profile_path ? `${TMDB_IMG}${p.profile_path}` : '';
+      const known = (p.known_for || []).filter(Boolean).slice(0, 2).join(', ');
+      item.innerHTML = `
+        <img src="${img}" onerror="this.style.display='none'">
+        <div>
+          <div class="s-name">${p.name}</div>
+          <div class="s-known">${known}</div>
+        </div>
+      `;
+      item.onclick = () => {
+        document.getElementById('query').value = p.name;
+        box.style.display = 'none';
+        searchPerson();
+      };
+      box.appendChild(item);
+    });
+    box.style.display = 'block';
+  }, 300);
+}
+
+document.addEventListener('click', (e) => {
+  if (!document.getElementById('search-box-inner').contains(e.target)) {
+    document.getElementById('suggestions').style.display = 'none';
+  }
+});
+
+async function searchPerson() {
+  document.getElementById('suggestions').style.display = 'none';
+  const q = document.getElementById('query').value;
+  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+  const people = await res.json();
+  const el = document.getElementById('people');
+  el.innerHTML = '';
+  document.getElementById('credits').innerHTML = '';
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('bio').style.display = 'none';
+  document.getElementById('loadMoreWrap').style.display = 'none';
+  people.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'person-card';
+    const img = p.profile_path ? `${TMDB_IMG}${p.profile_path}` : '';
+    div.innerHTML = `<img src="${img}" onerror="this.style.display='none'"><div class="name">${p.name}</div>`;
+    div.onclick = () => selectPerson(p.id, div);
+    el.appendChild(div);
+  });
+}
+
+let radarrLibraryIds = new Set();
+let sonarrLibraryKeys = new Set();
+let requestStatusIndex = new Map();
+
+function tvKey(title, year) {
+  return `${(title || '').trim().toLowerCase()}|${year || ''}`;
+}
+
+async function loadLibraryStatus() {
+  try {
+    const [radarrIds, sonarrList, reqStatus] = await Promise.all([
+      fetch('/api/library/radarr').then(r => r.json()),
+      fetch('/api/library/sonarr').then(r => r.json()),
+      fetch('/api/requests/status').then(r => r.json())
+    ]);
+    radarrLibraryIds = new Set(radarrIds);
+    sonarrLibraryKeys = new Set(sonarrList.map(s => tvKey(s.title, s.year)));
+    requestStatusIndex = new Map();
+    reqStatus.forEach(r => {
+      const key = r.media_type === 'movie' ? `movie:${r.tmdb_id}` : `tv:${tvKey(r.title, r.year)}`;
+      requestStatusIndex.set(key, r.status);
+    });
+  } catch (e) {
+    console.warn('Could not load library status.', e);
+  }
+  renderCredits();
+}
+
+function getItemStatus(item) {
+  if (item.media_type === 'movie') {
+    if (radarrLibraryIds.has(item.tmdb_id)) return { label: 'In Library', cls: 'in-library' };
+    const reqStatus = requestStatusIndex.get(`movie:${item.tmdb_id}`);
+    if (reqStatus === 'pending') return { label: 'Requested', cls: 'requested' };
+    if (reqStatus === 'approved') return { label: 'In Library', cls: 'in-library' };
+  } else {
+    const key = tvKey(item.title, item.year);
+    if (sonarrLibraryKeys.has(key)) return { label: 'In Library', cls: 'in-library' };
+    const reqStatus = requestStatusIndex.get(`tv:${key}`);
+    if (reqStatus === 'pending') return { label: 'Requested', cls: 'requested' };
+    if (reqStatus === 'approved') return { label: 'In Library', cls: 'in-library' };
+  }
+  return null;
+}
+
+async function selectPerson(id, div) {
+  document.querySelectorAll('.person-card').forEach(c => c.classList.remove('selected'));
+  if (div) div.classList.add('selected');
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('titleFilter').value = '';
+
+  loadBio(id);
+  loadLibraryStatus();
+
+  const res = await fetch(`/api/person/${id}/credits`);
+  currentCredits = await res.json();
+  renderCredits();
+}
+
+async function loadBio(id) {
+  const bioEl = document.getElementById('bio');
+  const res = await fetch(`/api/person/${id}`);
+  const p = await res.json();
+  bioEl.style.display = 'flex';
+  document.getElementById('bioImg').src = p.profile_path ? `${TMDB_IMG_LARGE}${p.profile_path}` : '';
+  document.getElementById('bioName').textContent = p.name || '';
+  const metaParts = [];
+  if (p.known_for_department) metaParts.push(p.known_for_department);
+  if (p.birthday) metaParts.push(`Born ${p.birthday}${p.place_of_birth ? ' in ' + p.place_of_birth : ''}`);
+  if (p.deathday) metaParts.push(`Died ${p.deathday}`);
+  document.getElementById('bioMeta').textContent = metaParts.join(' · ');
+  const summaryEl = document.getElementById('bioSummary');
+  summaryEl.textContent = p.biography || 'No biography available.';
+  summaryEl.className = 'bio-summary collapsed';
+  document.getElementById('bioToggle').textContent = 'Read more';
+  document.getElementById('bioToggle').style.display = p.biography && p.biography.length > 300 ? 'inline-block' : 'none';
+}
+
+function toggleBio() {
+  const summaryEl = document.getElementById('bioSummary');
+  const toggle = document.getElementById('bioToggle');
+  const collapsed = summaryEl.classList.contains('collapsed');
+  summaryEl.classList.toggle('collapsed');
+  toggle.textContent = collapsed ? 'Read less' : 'Read more';
+}
+
+function renderCredits() {
+  const sortMode = document.getElementById('sortMode').value;
+  const filterMode = document.getElementById('filterMode').value;
+  const titleQuery = document.getElementById('titleFilter').value.trim().toLowerCase();
+  let credits = [...currentCredits];
+  if (filterMode !== 'all') {
+    credits = credits.filter(c => c.media_type === filterMode);
+  }
+  if (titleQuery) {
+    credits = credits.filter(c => c.title.toLowerCase().includes(titleQuery));
+  }
+  if (sortMode === 'name_asc') {
+    credits.sort((a, b) => a.title.localeCompare(b.title));
+  } else if (sortMode === 'name_desc') {
+    credits.sort((a, b) => b.title.localeCompare(a.title));
+  } else if (sortMode === 'year_asc') {
+    credits.sort((a, b) => (a.year || '0000').localeCompare(b.year || '0000'));
+  } else {
+    credits.sort((a, b) => (b.year || '0000').localeCompare(a.year || '0000'));
+  }
+  const el = document.getElementById('credits');
+  el.innerHTML = '';
+  credits.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'credit-card';
+    const img = c.poster_path ? `${TMDB_IMG}${c.poster_path}` : '';
+    const status = getItemStatus(c);
+    const statusBadge = status ? `<div class="status-badge ${status.cls}">${status.label}</div>` : '';
+    card.innerHTML = `
+      <div class="credit-poster">
+        <img src="${img}" onerror="this.style.display='none'">
+        ${statusBadge}
+      </div>
+      <div class="credit-title"></div>
+      <div class="credit-meta">${c.media_type.toUpperCase()}</div>
+    `;
+    card.querySelector('.credit-title').textContent = `${c.title} ${c.year ? '('+c.year+')' : ''}`;
+    card.addEventListener('click', () => openModal(c));
+    el.appendChild(card);
+  });
+}
+
+let modalHistory = [];
+let currentModalItem = null;
+
+function openModal(item, isBack) {
+  const overlayOpen = document.getElementById('modalOverlay').classList.contains('open');
+  if (overlayOpen && !isBack && currentModalItem) {
+    modalHistory.push(currentModalItem);
+  } else if (!overlayOpen) {
+    modalHistory = [];
+  }
+  currentModalItem = item;
+
+  const isAdmin = currentUser.role === 'admin';
+  const destSelect = isAdmin ? `<select class="dest" id="modalDest">${destOptionsFor(item.media_type)}</select>` : '';
+  const img = item.poster_path ? `${TMDB_IMG_LARGE}${item.poster_path}` : '';
+  const rating = item.vote_average ? `⭐ ${item.vote_average.toFixed(1)}` : '';
+  const backLink = modalHistory.length
+    ? `<div class="modal-back">← Back to ${modalHistory[modalHistory.length - 1].title}</div>`
+    : '';
+  const modalStatus = getItemStatus(item);
+  const modalStatusBadge = modalStatus ? `<div class="status-badge ${modalStatus.cls}">${modalStatus.label}</div>` : '';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-content">
+      <div class="credit-poster">
+        <img src="${img}" onerror="this.style.display='none'">
+        ${modalStatusBadge}
+      </div>
+      <div class="modal-info">
+        ${backLink}
+        <h2>${item.title} ${item.year ? '('+item.year+')' : ''}</h2>
+        <div class="modal-meta">${item.media_type.toUpperCase()}${rating ? ' · ' + rating : ''}${item.character ? ' · as ' + item.character : ''}</div>
+        <div class="modal-overview">${item.overview || 'No description available.'}</div>
+        <div class="modal-controls">
+          ${destSelect}
+          <button id="modalAddBtn">${isAdmin ? 'Add' : 'Request'}</button>
+          <div class="status" id="modalStatus"></div>
+        </div>
+        <div id="modalCollection"></div>
+        <div id="modalCast"></div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalAddBtn').addEventListener('click', (e) => addItem(item, e.target));
+  if (modalHistory.length) {
+    document.querySelector('.modal-back').addEventListener('click', goBackModal);
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+
+  if (item.media_type === 'movie') {
+    loadCollection(item.tmdb_id);
+  }
+  loadCast(item.tmdb_id, item.media_type);
+}
+
+async function goToActor(personId, personName) {
+  closeModal();
+  switchMode('actor');
+  document.getElementById('query').value = personName;
+  await selectPerson(personId, null);
+}
+
+async function loadCast(tmdbId, mediaType) {
+  const res = await fetch(`/api/media/${mediaType}/${tmdbId}/cast`);
+  const cast = await res.json();
+  const container = document.getElementById('modalCast');
+  if (!container || !cast.length) return;
+  container.innerHTML = `
+    <div class="collection-toggle">Cast (${cast.length}) <span class="collection-arrow">▾</span></div>
+    <div class="collection-row" style="display:none;"></div>
+  `;
+  const row = container.querySelector('.collection-row');
+  cast.forEach(p => {
+    const thumb = document.createElement('div');
+    thumb.className = 'collection-thumb';
+    const img = p.profile_path ? `${TMDB_IMG}${p.profile_path}` : '';
+    thumb.innerHTML = `<img src="${img}" onerror="this.style.display='none'" style="aspect-ratio:1/1; border-radius:50%;"><div class="collection-thumb-title"></div>`;
+    thumb.querySelector('.collection-thumb-title').textContent = p.name;
+    thumb.addEventListener('click', () => goToActor(p.id, p.name));
+    row.appendChild(thumb);
+  });
+  container.querySelector('.collection-toggle').addEventListener('click', () => {
+    const isOpen = row.style.display !== 'none';
+    row.style.display = isOpen ? 'none' : 'flex';
+    container.querySelector('.collection-arrow').textContent = isOpen ? '▾' : '▴';
+  });
+}
+
+let currentCollectionParts = [];
+
+async function loadCollection(tmdbId) {
+  const res = await fetch(`/api/movie/${tmdbId}/collection`);
+  const collection = await res.json();
+  const container = document.getElementById('modalCollection');
+  if (!container || !collection || !collection.parts || collection.parts.length < 2) {
+    return;
+  }
+  currentCollectionParts = collection.parts;
+  const others = collection.parts.filter(p => p.tmdb_id !== tmdbId);
+  const isAdmin = currentUser.role === 'admin';
+  container.innerHTML = `
+    <div class="collection-toggle">Part of: ${collection.name} (${others.length} other${others.length === 1 ? '' : 's'}) <span class="collection-arrow">▾</span></div>
+    <div class="collection-row" style="display:none;"></div>
+    <div class="collection-bulk" style="display:none;">
+      ${isAdmin ? `<select class="dest" id="collectionBulkDest">${destOptionsFor('movie')}</select>` : ''}
+      <button type="button" onclick="addAllCollection()">${isAdmin ? 'Add' : 'Request'} All ${collection.parts.length} Movies</button>
+      <span class="status" id="collectionBulkStatus"></span>
+    </div>
+  `;
+  const row = container.querySelector('.collection-row');
+  others.forEach(p => {
+    const thumb = document.createElement('div');
+    thumb.className = 'collection-thumb';
+    const img = p.poster_path ? `${TMDB_IMG}${p.poster_path}` : '';
+    const pStatus = getItemStatus(p);
+    const pBadge = pStatus ? `<div class="status-badge ${pStatus.cls}" style="font-size:8px;padding:2px 5px;">${pStatus.label}</div>` : '';
+    thumb.innerHTML = `<div class="credit-poster"><img src="${img}" onerror="this.style.display='none'">${pBadge}</div><div class="collection-thumb-title"></div>`;
+    thumb.querySelector('.collection-thumb-title').textContent = `${p.title}${p.year ? ' (' + p.year + ')' : ''}`;
+    thumb.addEventListener('click', () => openModal(p));
+    row.appendChild(thumb);
+  });
+  const bulk = container.querySelector('.collection-bulk');
+  container.querySelector('.collection-toggle').addEventListener('click', () => {
+    const isOpen = row.style.display !== 'none';
+    row.style.display = isOpen ? 'none' : 'flex';
+    bulk.style.display = isOpen ? 'none' : 'flex';
+    container.querySelector('.collection-arrow').textContent = isOpen ? '▾' : '▴';
+  });
+}
+
+async function addAllCollection() {
+  const destEl = document.getElementById('collectionBulkDest');
+  const dest = destEl ? destEl.value : null;
+  const statusEl = document.getElementById('collectionBulkStatus');
+  const qp = document.getElementById('radarrProfile').value;
+  const todo = currentCollectionParts.filter(p => !getItemStatus(p));
+  if (!todo.length) {
+    statusEl.textContent = 'All already added or requested.';
+    statusEl.className = 'status ok';
+    return;
+  }
+  statusEl.textContent = `Adding 0/${todo.length}...`;
+  statusEl.className = 'status';
+  let done = 0, failed = 0;
+  for (const p of todo) {
+    try {
+      const res = await fetch('/api/add/movie', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tmdb_id: p.tmdb_id, title: p.title, year: p.year, poster_path: p.poster_path, quality_profile_id: parseInt(qp), destination: dest })
+      });
+      if (res.ok) done++; else failed++;
+    } catch (e) {
+      failed++;
+    }
+    statusEl.textContent = `Adding ${done + failed}/${todo.length}...`;
+  }
+  statusEl.textContent = failed ? `Done — ${done} added, ${failed} failed.` : `Done — ${done} added.`;
+  statusEl.className = 'status ok';
+  await loadLibraryStatus();
+  if (currentModalItem) openModal(currentModalItem, true);
+}
+
+function goBackModal() {
+  const previous = modalHistory.pop();
+  openModal(previous, true);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  modalHistory = [];
+  currentModalItem = null;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+async function addItem(item, btn) {
+  const scope = btn.closest('.credit-controls, .modal-controls');
+  const destEl = scope.querySelector('.dest');
+  const dest = destEl ? destEl.value : null;
+  const statusEl = scope.querySelector('.status');
+  btn.disabled = true;
+  statusEl.textContent = currentUser.role === 'admin' ? 'Adding...' : 'Sending request...';
+  statusEl.className = 'status';
+  try {
+    let res;
+    if (item.media_type === 'movie') {
+      const qp = document.getElementById('radarrProfile').value;
+      res = await fetch('/api/add/movie', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tmdb_id: item.tmdb_id, title: item.title, year: item.year, poster_path: item.poster_path, quality_profile_id: parseInt(qp), destination: dest })
+      });
+    } else {
+      const qp = document.getElementById('sonarrProfile').value;
+      res = await fetch('/api/add/series', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: item.title, year: item.year, poster_path: item.poster_path, quality_profile_id: parseInt(qp), destination: dest })
+      });
+    }
+    const data = await res.json();
+    if (res.ok) {
+      statusEl.textContent = data.pending ? 'Request sent!' : 'Added!';
+      statusEl.className = 'status ok';
+    } else {
+      statusEl.textContent = 'Error: ' + (data.error || 'unknown');
+      statusEl.className = 'status err';
+      btn.disabled = false;
+    }
+  } catch (e) {
+    statusEl.textContent = 'Error: ' + e.message;
+    statusEl.className = 'status err';
+    btn.disabled = false;
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

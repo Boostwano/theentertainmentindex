@@ -1,0 +1,6 @@
+.env
+config/
+__pycache__/
+*.pyc
+static/icon-source.png
+static/star-profile.png

@@ -1,0 +1,22 @@
+services:
+  theentertainmentindex:
+    image: ghcr.io/YOUR_GITHUB_USERNAME/theentertainmentindex:latest
+    container_name: theentertainmentindex
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./config:/config
+      # Optional, needed for the "download ready" email notification feature.
+      # Mount your Sonarr/Radarr root folders here, read-only, matching the
+      # ROOT_FOLDER_* paths set in your .env file.
+      # - /path/to/your/Movies:/data/Movies:ro
+      # - /path/to/your/TV:/data/TV:ro
+    environment:
+      # Set to "true" once this app is served over HTTPS (e.g. behind a
+      # reverse proxy like Nginx Proxy Manager, Caddy, or Traefik). Leave as
+      # "false" for plain HTTP / LAN-only access.
+      - SESSION_COOKIE_SECURE=false
+    ports:
+      - 19792:5000
+    restart: unless-stopped
