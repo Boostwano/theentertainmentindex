@@ -166,11 +166,57 @@ the example). To reach it from outside your home network, you generally need thr
 **Security note:** unlike a raw SSH port, forwarding a single web app's port is lower risk
 since it's just HTTP traffic to one service — but it *is* reachable by anyone on the
 internet who finds it, so the built-in login is your only line of defense at that point.
-For anything more sensitive, consider putting a reverse proxy with HTTPS (e.g. via a
-Synology reverse proxy, Nginx Proxy Manager, Caddy, or Traefik) in front of it instead of
-forwarding the raw port directly, and/or use a VPN (Tailscale, WireGuard, your router's
-built-in VPN server) to reach your home network instead of exposing the app to the whole
-internet.
+For anything more sensitive, consider putting a reverse proxy with HTTPS in front of it
+instead of forwarding the raw port directly (see below), and/or use a VPN (Tailscale,
+WireGuard, your router's built-in VPN server) to reach your home network instead of exposing
+the app to the whole internet.
+
+## Setting up HTTPS
+
+HTTPS isn't required to run the app, but it's needed for a few specific features: browser
+push notifications, and the padlock/secure-cookie protection worth having if you're exposing
+this outside your home network at all. Here's a full walkthrough using free tools — this is
+the exact setup this project's own instance uses.
+
+You'll need a reverse proxy in front of the app. **Nginx Proxy Manager (NPM)** is a common,
+free choice with a simple web UI — it's its own separate Docker container, not something
+this app's `docker-compose.yml` sets up for you. If you don't already have it running,
+search "Nginx Proxy Manager docker-compose" for setup instructions, or use whatever reverse
+proxy you're already comfortable with (Caddy, Traefik, and Synology's own built-in reverse
+proxy all work the same way in principle).
+
+1. **Register a free dynamic DNS hostname.** Most home internet connections don't have a
+   fixed public IP, so a service like [No-IP](https://www.noip.com) or
+   [DuckDNS](https://www.duckdns.org) gives you a stable hostname (e.g.
+   `yourname.duckdns.org`) that always points at your current home IP. If your router or
+   NAS has a built-in DDNS client (Synology: **Control Panel → External Access → DDNS**),
+   use that to keep the hostname updated automatically — otherwise the provider's own
+   updater app/client does the same job.
+2. **Forward ports 80 and 443 on your router** to the LAN IP of whatever's running your
+   reverse proxy (not directly to this app's own port) — 80 for the Let's Encrypt
+   verification challenge, 443 for HTTPS traffic itself.
+3. **In NPM, add a Proxy Host:**
+   - **Domain Names**: the hostname from step 1
+   - **Scheme**: `http`, **Forward Hostname/IP**: your NAS's LAN IP, **Forward Port**: this
+     app's port (`19792` in the example)
+   - **SSL tab**: Request a new SSL Certificate → enable **Force SSL** and **HTTP/2
+     Support** → agree to the Let's Encrypt terms → Save
+4. **Confirm it works**: visit `https://yourhostname` and check for a valid padlock.
+5. **Lock down cookies**: once confirmed, set `SESSION_COOKIE_SECURE=true` as an
+   environment variable on the container and restart it — this makes the login cookie
+   HTTPS-only. Note this means the app will no longer accept logins over a plain
+   `http://` connection afterward, so make sure the HTTPS route is fully working first.
+6. **Remove any direct port-forward** you had pointed straight at this app's own port —
+   once traffic goes through the reverse proxy, that direct forward just leaves an
+   unencrypted way in.
+
+**Optional — faster access from your own home network:** without any extra setup, visiting
+your hostname from inside your house still works, but every request round-trips out to the
+internet and back in (`hairpin NAT`), which is slower than it needs to be. Setting up local
+DNS (e.g. Synology's own **DNS Server** package, or Pi-hole/AdGuard Home if you run one) to
+resolve your hostname straight to your NAS's LAN IP for devices on your home network fixes
+this, while external access keeps working normally through the real DNS/reverse-proxy path.
+This is a nice-to-have, not required for HTTPS to work.
 
 ## User guide
 
