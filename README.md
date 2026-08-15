@@ -46,7 +46,8 @@ pick.
   in, and requesters get emailed on approval/denial and again once their title is downloaded
   and ready to watch
 - Optional browser push notifications (Web Push, no third-party service required) alert
-  admins instantly on this device when a new title or account request comes in
+  admins instantly on this device when a new title or account request comes in — requires
+  HTTPS (see below), same as any Web Push implementation
 - Installable as a PWA — "Add to Home Screen" on mobile gives a full-screen, app-like icon
 - Built-in error-report button lets any user describe a problem (with optional screenshots)
   and emails it straight to the admin, with the date, time, and page it happened on
