@@ -48,9 +48,10 @@ the outcome once an admin approves or denies a request.
 
 ## Download-ready notifications
 
-Once a title is approved, an hourly background check looks for a matching file in the actual
-root folder. The first time it's found, the requester (if they have an email on file) gets an
-email that it's ready to watch — sent once per request, never repeated.
+Once a title is approved, a background check runs every 5 minutes looking for a matching
+file in the actual root folder. The first time it's found, the requester (if they have an
+email on file) gets an email that it's ready to watch — sent once per request, never
+repeated.
 
 ## Push notifications (admins)
 

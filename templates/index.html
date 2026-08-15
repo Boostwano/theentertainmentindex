@@ -609,8 +609,8 @@
           <p>Your TMDB/Sonarr/Radarr connection details, which quality profiles requesters are
             allowed to pick from, your root folders (add as many as you need — Movies, Kids
             Movies, Anime, whatever — each tagged Movie or TV), SMTP settings for outgoing
-            email, a manual "Check Now" button for the hourly download-ready check (see
-            below), and your own password change.</p>
+            email, a manual "Check Now" button for the download-ready check that also runs
+            automatically every 5 minutes (see below), and your own password change.</p>
           <p><b>About the SMTP email settings:</b> whatever account you enter here is what
             actually sends every outgoing email — new account requests, approvals/denials,
             download-ready notices, and ⚠ Report submissions. Because your real address is
@@ -640,9 +640,10 @@
         </div>
         <div class="settings-group" id="admin-notify">
           <h3>Download-ready notifications</h3>
-          <p>Once you approve a request, an hourly background check looks in the actual root
-            folder for a matching file. The first time it finds one, it emails the requester
-            that it's ready to watch — and only ever sends that email once per request.</p>
+          <p>Once you approve a request, a background check runs every 5 minutes looking in
+            the actual root folder for a matching file. The first time it finds one, it
+            emails the requester that it's ready to watch — and only ever sends that email
+            once per request.</p>
         </div>
         <div class="settings-group" id="admin-push">
           <h3>Push notifications</h3>
@@ -1152,8 +1153,8 @@ async function openSettings() {
       </div>
       <div class="settings-group">
         <h3>Download Notifications</h3>
-        <div class="hint">Checks approved requests' root folders every hour and emails the
-          requester once their title is found. Use this button to test it immediately
+        <div class="hint">Checks approved requests' root folders every 5 minutes and emails
+          the requester once their title is found. Use this button to test it immediately
           instead of waiting.</div>
         <div class="settings-actions">
           <span class="test-result" id="checkDownloadsStatus"></span>

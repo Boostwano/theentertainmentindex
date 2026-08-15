@@ -1370,7 +1370,7 @@ def check_downloads_now():
 
 
 _scheduler = BackgroundScheduler()
-_scheduler.add_job(check_pending_downloads, "interval", hours=1, id="check_pending_downloads")
+_scheduler.add_job(check_pending_downloads, "interval", minutes=5, id="check_pending_downloads")
 _scheduler.start()
 
 
