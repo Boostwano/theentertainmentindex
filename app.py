@@ -500,6 +500,20 @@ def rename_user(username):
     return jsonify({"ok": True})
 
 
+@app.route("/api/users/<username>/email", methods=["POST"])
+@admin_required
+def update_user_email(username):
+    cfg = load_config()
+    body = request.get_json() or {}
+    email = (body.get("email") or "").strip()
+    user = find_user(cfg, username)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    user["email"] = email
+    save_config({"users": cfg["users"]})
+    return jsonify({"ok": True})
+
+
 @app.route("/api/users/<username>", methods=["DELETE"])
 @admin_required
 def remove_user(username):

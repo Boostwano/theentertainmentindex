@@ -524,10 +524,11 @@
           <h3>Settings → Users tab</h3>
           <p>Add accounts directly (with an optional email, needed for that user to receive
             notifications), rename a username (e.g. to fix a typo — click <b>✎ Rename</b>;
-            any request history moves with it), remove accounts, or change an existing user's
-            role between Admin and Requester right from the dropdown next to their name. You
-            can't change your own role or remove yourself, and the system won't let you demote
-            the last remaining admin.</p>
+            any request history moves with it), add or change a user's email at any time with
+            <b>✉ Email</b>, remove accounts, or change an existing user's role between Admin
+            and Requester right from the dropdown next to their name. You can't change your
+            own role or remove yourself, and the system won't let you demote the last
+            remaining admin.</p>
         </div>
         <div class="settings-group" id="admin-notify">
           <h3>Download-ready notifications</h3>
@@ -1147,6 +1148,7 @@ async function loadUserList() {
     <div class="settings-row">
       <label style="width:auto;flex:1;">${u.username} ${u.email ? `<span class="hint" style="display:inline;">(${u.email})</span>` : ''}</label>
       <button type="button" onclick="renameUser('${u.username}')" style="background:transparent;color:var(--text);border:1px solid var(--border);" title="Rename username">✎ Rename</button>
+      <button type="button" onclick="editUserEmail('${u.username}', '${(u.email || '').replace(/'/g, "\\'")}')" style="background:transparent;color:var(--text);border:1px solid var(--border);" title="Add or change email">✉ Email</button>
       <select onchange="changeUserRole('${u.username}', this)" ${isSelf(u.username) ? 'disabled title="Cannot change your own role"' : ''}>
         <option value="requester" ${u.role === 'requester' ? 'selected' : ''}>Requester</option>
         <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
@@ -1172,6 +1174,22 @@ async function renameUser(username) {
     }
   } else {
     alert(data.error || 'Could not rename user');
+  }
+}
+
+async function editUserEmail(username, currentEmail) {
+  const newEmail = prompt(`Email address for "${username}" (leave blank to remove):`, currentEmail);
+  if (newEmail === null) return;
+  const res = await fetch(`/api/users/${encodeURIComponent(username)}/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: newEmail.trim() })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    loadUserList();
+  } else {
+    alert(data.error || 'Could not update email');
   }
 }
 
