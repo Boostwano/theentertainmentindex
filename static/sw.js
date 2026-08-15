@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tei-shell-v1';
+const CACHE_NAME = 'tei-shell-v2';
 const SHELL_ASSETS = [
   '/',
   '/static/manifest.json',
