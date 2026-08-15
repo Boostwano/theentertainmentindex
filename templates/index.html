@@ -554,6 +554,7 @@
         <a href="#admin-config">Settings → Configuration</a>
         <a href="#admin-users">Settings → Users</a>
         <a href="#admin-notify">Download-ready emails</a>
+        <a href="#admin-push">Push notifications</a>
         <a href="#admin-report">Report button</a>
       </nav>
       <div class="guide-sections settings-form">
@@ -629,19 +630,28 @@
         </div>
         <div class="settings-group" id="admin-users">
           <h3>Settings → Users tab</h3>
-          <p>Add accounts directly (with an optional email, needed for that user to receive
-            notifications), rename a username (e.g. to fix a typo — click <b>✎ Rename</b>;
-            any request history moves with it), add or change a user's email at any time with
-            <b>✉ Email</b>, remove accounts, or change an existing user's role between Admin
-            and Requester right from the dropdown next to their name. You can't change your
-            own role or remove yourself, and the system won't let you demote the last
-            remaining admin.</p>
+          <p>Add accounts directly (an email address is required, so the account always has
+            somewhere for notifications to go), rename a username (e.g. to fix a typo — click
+            <b>✎ Rename</b>; any request history moves with it), add or change a user's email
+            at any time with <b>✉ Email</b>, remove accounts, or change an existing user's
+            role between Admin and Requester right from the dropdown next to their name. You
+            can't change your own role or remove yourself, and the system won't let you
+            demote the last remaining admin.</p>
         </div>
         <div class="settings-group" id="admin-notify">
           <h3>Download-ready notifications</h3>
           <p>Once you approve a request, an hourly background check looks in the actual root
             folder for a matching file. The first time it finds one, it emails the requester
             that it's ready to watch — and only ever sends that email once per request.</p>
+        </div>
+        <div class="settings-group" id="admin-push">
+          <h3>Push notifications</h3>
+          <p>From Settings → Configuration, click <b>Enable on this device</b> under Push
+            Notifications to get an instant browser notification whenever a new title or
+            account request comes in — no need to check email. This is per-device: turn it on
+            separately on your phone, tablet, or any browser you want alerted, and off again
+            the same way. Uses the standard Web Push API directly, no third-party push service
+            involved, and requires the site be served over HTTPS.</p>
         </div>
         <div class="settings-group" id="admin-report">
           <h3>⚠ Report button</h3>
@@ -1151,6 +1161,16 @@ async function openSettings() {
         </div>
       </div>
       <div class="settings-group">
+        <h3>Push Notifications</h3>
+        <div class="hint">Get an instant notification on this device when a new title or
+          account request comes in — no need to check email. This is per-device: enable it
+          separately on your phone and any other device you want alerted.</div>
+        <div class="settings-actions">
+          <span class="test-result" id="pushStatus"></span>
+          <button type="button" id="pushToggleBtn" onclick="togglePushNotifications()">Enable on this device</button>
+        </div>
+      </div>
+      <div class="settings-group">
         <h3>Account</h3>
         ${fieldRow('Current Password', 'pw_current', '', 'password')}
         ${fieldRow('New Password', 'pw_new', '', 'password')}
@@ -1174,8 +1194,8 @@ async function openSettings() {
           <input id="newUsername" placeholder="Username">
         </div>
         <div class="settings-field">
-          <label>Email (optional)</label>
-          <input id="newUserEmail" type="email" placeholder="For request notifications">
+          <label>Email</label>
+          <input id="newUserEmail" type="email" placeholder="For request notifications" required>
         </div>
         <div class="settings-field">
           <label>New password</label>
@@ -1249,6 +1269,7 @@ async function openSettings() {
     renderRootFolderRows();
     loadUserList();
     populateProfileCheckboxes(cfg.allowed_radarr_profile_ids || [], cfg.allowed_sonarr_profile_ids || []);
+    refreshPushButtonState();
   }
 }
 
@@ -2169,6 +2190,76 @@ async function installApp() {
   } else {
     alert('Look for an "Install app" or "Add to Home Screen" option in your browser\'s menu.');
   }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+async function refreshPushButtonState() {
+  const btn = document.getElementById('pushToggleBtn');
+  if (!btn || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Not supported on this device'; }
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  btn.textContent = sub ? 'Disable on this device' : 'Enable on this device';
+}
+
+async function togglePushNotifications() {
+  const btn = document.getElementById('pushToggleBtn');
+  const statusEl = document.getElementById('pushStatus');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    statusEl.textContent = 'Not supported on this browser/device';
+    statusEl.className = 'test-result status err';
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) {
+      await fetch('/api/push/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(existing.toJSON())
+      });
+      await existing.unsubscribe();
+      statusEl.textContent = 'Disabled';
+      statusEl.className = 'test-result status ok';
+    } else {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        statusEl.textContent = 'Permission denied';
+        statusEl.className = 'test-result status err';
+        btn.disabled = false;
+        return;
+      }
+      const { key } = await (await fetch('/api/push/vapid-public-key')).json();
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(key)
+      });
+      await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sub.toJSON())
+      });
+      statusEl.textContent = 'Enabled!';
+      statusEl.className = 'test-result status ok';
+    }
+    await refreshPushButtonState();
+  } catch (e) {
+    statusEl.textContent = 'Error: ' + e.message;
+    statusEl.className = 'test-result status err';
+  }
+  btn.disabled = false;
 }
 
 function dismissInstallPrompt() {

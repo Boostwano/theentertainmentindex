@@ -11,8 +11,13 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.image import MIMEImage
 from functools import wraps
 
+import base64
+
 import requests
 from apscheduler.schedulers.background import BackgroundScheduler
+from pywebpush import webpush, WebPushException
+from py_vapid import Vapid02
+from cryptography.hazmat.primitives import serialization
 from flask import Flask, request, jsonify, render_template, redirect, url_for, session, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -50,11 +55,17 @@ DEFAULT_CONFIG = {
     "smtp_password": "",
     "smtp_use_tls": True,
     "smtp_from": "",
+    "vapid_private_key": "",
+    "vapid_public_key": "",
+    "push_subscriptions": {},
 }
 
 # Fields that must never be editable through the generic /api/config save path,
 # or returned to the browser in a config read.
-MANAGED_FIELDS = {"users", "requests", "registrations", "secret_key"}
+MANAGED_FIELDS = {
+    "users", "requests", "registrations", "secret_key",
+    "vapid_private_key", "vapid_public_key", "push_subscriptions",
+}
 
 # Fields only an admin should see (credentials); requesters get everything else.
 ADMIN_ONLY_CONFIG_FIELDS = {
@@ -94,6 +105,58 @@ def send_email(cfg, to_address, subject, body, attachments=None):
 
 def send_notification_email(cfg, subject, body, attachments=None):
     return send_email(cfg, cfg.get("notify_email"), subject, body, attachments=attachments)
+
+
+def ensure_vapid_keys(cfg):
+    if cfg.get("vapid_private_key") and cfg.get("vapid_public_key"):
+        return cfg["vapid_private_key"], cfg["vapid_public_key"]
+    vapid = Vapid02()
+    vapid.generate_keys()
+    private_pem = vapid.private_pem().decode()
+    public_bytes = vapid.public_key.public_bytes(
+        serialization.Encoding.X962,
+        serialization.PublicFormat.UncompressedPoint,
+    )
+    public_b64 = base64.urlsafe_b64encode(public_bytes).rstrip(b"=").decode()
+    cfg = save_config({"vapid_private_key": private_pem, "vapid_public_key": public_b64})
+    return cfg["vapid_private_key"], cfg["vapid_public_key"]
+
+
+def send_push_to_user(cfg, username, title, body, url="/"):
+    subs = cfg.get("push_subscriptions", {}).get(username, [])
+    if not subs:
+        return
+    private_key, _ = ensure_vapid_keys(cfg)
+    payload = json.dumps({"title": title, "body": body, "url": url})
+    remaining = []
+    changed = False
+    for sub in subs:
+        try:
+            webpush(
+                subscription_info=sub,
+                data=payload,
+                vapid_private_key=private_key,
+                vapid_claims={"sub": "mailto:admin@localhost"},
+            )
+            remaining.append(sub)
+        except WebPushException as e:
+            status = e.response.status_code if e.response is not None else None
+            if status in (404, 410):
+                changed = True  # expired subscription, drop it
+            else:
+                remaining.append(sub)
+        except Exception:
+            remaining.append(sub)
+    if changed:
+        all_subs = cfg.get("push_subscriptions", {})
+        all_subs[username] = remaining
+        save_config({"push_subscriptions": all_subs})
+
+
+def send_push_to_admins(cfg, title, body, url="/"):
+    for u in cfg.get("users", []):
+        if u.get("role") == "admin":
+            send_push_to_user(cfg, u["username"], title, body, url)
 
 
 def find_user(cfg, username):
@@ -302,6 +365,7 @@ def register():
                 f'"{username}" ({email}) requested an account on TheEntertainmentIndex.\n\n'
                 f"Log in to approve or deny this request.",
             )
+            send_push_to_admins(cfg, "New account request", f'"{username}" requested an account.')
             success = "Your request has been submitted. You'll get an email once it's approved."
     if not success:
         new_captcha()
@@ -448,6 +512,8 @@ def add_user():
     role = body.get("role") if body.get("role") in ("admin", "requester") else "requester"
     if not username:
         return jsonify({"error": "Username is required"}), 400
+    if not email:
+        return jsonify({"error": "Email is required"}), 400
     if len(password) < 8:
         return jsonify({"error": "Password must be at least 8 characters"}), 400
     if find_user(cfg, username):
@@ -1013,6 +1079,11 @@ def queue_request(cfg, body):
         f"{req['requested_by']} requested \"{req['title']}\"{year_str} ({req['media_type'].upper()}).\n\n"
         f"Log in to TheEntertainmentIndex to approve or deny this request.",
     )
+    send_push_to_admins(
+        cfg,
+        "New title request",
+        f"{req['requested_by']} requested \"{req['title']}\"{year_str}",
+    )
     return req
 
 
@@ -1125,6 +1196,40 @@ def deny_request(request_id):
 MAX_REPORT_SCREENSHOTS = 3
 MAX_REPORT_SCREENSHOT_BYTES = 5 * 1024 * 1024
 ALLOWED_SCREENSHOT_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+
+
+@app.route("/api/push/vapid-public-key")
+def push_vapid_public_key():
+    cfg = load_config()
+    _, public_key = ensure_vapid_keys(cfg)
+    return jsonify({"key": public_key})
+
+
+@app.route("/api/push/subscribe", methods=["POST"])
+def push_subscribe():
+    cfg = load_config()
+    username = session.get("username")
+    sub = request.get_json()
+    if not sub or not sub.get("endpoint"):
+        return jsonify({"error": "Invalid subscription"}), 400
+    all_subs = cfg.get("push_subscriptions", {})
+    user_subs = all_subs.setdefault(username, [])
+    if not any(s.get("endpoint") == sub.get("endpoint") for s in user_subs):
+        user_subs.append(sub)
+    save_config({"push_subscriptions": all_subs})
+    return jsonify({"ok": True})
+
+
+@app.route("/api/push/unsubscribe", methods=["POST"])
+def push_unsubscribe():
+    cfg = load_config()
+    username = session.get("username")
+    sub = request.get_json() or {}
+    all_subs = cfg.get("push_subscriptions", {})
+    user_subs = all_subs.get(username, [])
+    all_subs[username] = [s for s in user_subs if s.get("endpoint") != sub.get("endpoint")]
+    save_config({"push_subscriptions": all_subs})
+    return jsonify({"ok": True})
 
 
 @app.route("/api/report-error", methods=["POST"])
