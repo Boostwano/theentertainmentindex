@@ -40,6 +40,15 @@
   .alt-link { text-align: center; margin-top: 16px; font-size: 0.85rem; }
   .alt-link a { color: var(--accent); text-decoration: none; }
   .alt-link a:hover { text-decoration: underline; }
+  .field-hint { font-size: 0.75rem; color: var(--text-dim); margin: -12px 0 16px; }
+  .password-row { position: relative; }
+  .password-row input { padding-right: 60px; }
+  .toggle-password {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-58%);
+    width: auto; padding: 4px 8px; background: transparent; color: var(--text-dim);
+    border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  }
+  .toggle-password:hover { color: var(--text); opacity: 1; }
 </style>
 </head>
 <body>
@@ -50,11 +59,24 @@
     <form method="POST">
       <label for="username">Username</label>
       <input id="username" name="username" autocomplete="username" required autofocus>
+      <div class="field-hint">Usernames are case-sensitive.</div>
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <div class="password-row">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="button" class="toggle-password" onclick="togglePassword()">Show</button>
+      </div>
       <button type="submit">Sign in</button>
     </form>
     <div class="alt-link"><a href="/register">Need an account? Request one</a></div>
   </div>
+  <script>
+    function togglePassword() {
+      const input = document.getElementById('password');
+      const btn = document.querySelector('.toggle-password');
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? 'Show' : 'Hide';
+    }
+  </script>
 </body>
 </html>

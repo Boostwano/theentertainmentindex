@@ -256,7 +256,7 @@
     flex-wrap: wrap; max-width: 1100px; margin: 0 auto 12px; padding: 10px 4px;
     position: sticky; top: 0; z-index: 20; background: var(--bg);
   }
-  #configBtn, #guideBtn {
+  #configBtn, #guideBtn, #installBtn {
     height: 40px; border-radius: 20px; background: var(--panel);
     border: 1px solid var(--border); font-size: 14px; padding: 0 16px; flex-shrink: 0;
     font-weight: 600; color: var(--text);
@@ -330,6 +330,14 @@
   .settings-row label { width: 140px; flex-shrink: 0; font-size: 0.85rem; color: var(--text-dim); }
   .settings-row input { flex: 1; min-width: 0; }
   .settings-row .test-result { font-size: 0.8rem; min-width: 70px; text-align: right; }
+  .settings-row .password-row { position: relative; flex: 1; min-width: 0; }
+  .settings-row .password-row input { width: 100%; padding-right: 60px; }
+  .toggle-password {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: auto; padding: 4px 8px; background: transparent; color: var(--text-dim);
+    border: none; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  }
+  .toggle-password:hover { color: var(--text); }
   .settings-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
   .profile-checks {
     flex: 1; display: flex; flex-direction: column; gap: 4px; max-height: 160px;
@@ -363,6 +371,7 @@
     <div id="usernameLabel"></div>
     <button id="requestsBtn" onclick="openBell()" title="Notifications">🔔<span class="badge" id="requestsBadge" style="display:none;"></span></button>
     <button id="guideBtn" onclick="openGuide()" title="User Guide">❓ Guide</button>
+    <button id="installBtn" onclick="installApp()" title="Install App" style="display:none;">📲 Install</button>
     <button id="configBtn" onclick="openSettings()" title="Settings">⚙ Settings</button>
     <a id="logoutBtn" href="/logout" title="Log out">⎋ Logout</a>
   </div>
@@ -834,12 +843,30 @@ function destOptionsFor(mediaType) {
 }
 
 function fieldRow(label, id, value, type = 'text') {
+  if (type === 'password') {
+    return `
+      <div class="settings-row">
+        <label for="${id}">${label}</label>
+        <div class="password-row">
+          <input id="${id}" type="password" value="${(value || '').replace(/"/g, '&quot;')}">
+          <button type="button" class="toggle-password" onclick="toggleSettingsPassword('${id}', this)">Show</button>
+        </div>
+      </div>
+    `;
+  }
   return `
     <div class="settings-row">
       <label for="${id}">${label}</label>
       <input id="${id}" type="${type}" value="${(value || '').replace(/"/g, '&quot;')}">
     </div>
   `;
+}
+
+function toggleSettingsPassword(fieldId, btn) {
+  const input = document.getElementById(fieldId);
+  const showing = input.type === 'text';
+  input.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? 'Show' : 'Hide';
 }
 
 let editingRootFolders = [];
@@ -990,7 +1017,10 @@ async function openSettings() {
         </div>
         <div class="settings-row">
           <label>New password</label>
-          <input id="newUserPassword" type="password" placeholder="At least 8 characters">
+          <div class="password-row">
+            <input id="newUserPassword" type="password" placeholder="At least 8 characters">
+            <button type="button" class="toggle-password" onclick="toggleSettingsPassword('newUserPassword', this)">Show</button>
+          </div>
         </div>
         <div class="settings-row">
           <label>Role</label>
@@ -1908,6 +1938,35 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
+}
+
+let deferredInstallPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'inline-flex';
+});
+
+if (isIOS && !isStandalone) {
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'inline-flex';
+}
+
+async function installApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById('installBtn').style.display = 'none';
+    return;
+  }
+  if (isIOS) {
+    alert('To install: tap the Share icon in Safari, then "Add to Home Screen".');
+  }
 }
 </script>
 </body>
