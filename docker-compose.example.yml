@@ -1,6 +1,9 @@
 services:
   theentertainmentindex:
-    image: ghcr.io/YOUR_GITHUB_USERNAME/theentertainmentindex:latest
+    # Either registry works identically:
+    #   ghcr.io/boostwano/theentertainmentindex:latest
+    #   boostwano/theentertainmentindex:latest   (also searchable in Synology Container Manager)
+    image: boostwano/theentertainmentindex:latest
     container_name: theentertainmentindex
     env_file:
       - path: .env

@@ -55,9 +55,23 @@ pick.
 
 - A running Sonarr and/or Radarr instance
 - A free [TMDB API key](https://www.themoviedb.org/settings/api)
-- Docker + Docker Compose
+- Docker (via Docker Compose, Synology Container Manager, or any other Docker host)
+
+## Where to get the image
+
+The image is published to both:
+
+- **GitHub Container Registry**: `ghcr.io/boostwano/theentertainmentindex:latest`
+- **Docker Hub**: `boostwano/theentertainmentindex:latest`
+
+Either works identically — pick whichever your setup finds easier. Docker Hub is the one
+that shows up if you search for the app by name in Synology's **Container Manager →
+Registry** tab, since Container Manager's built-in search only looks at Docker Hub by
+default.
 
 ## Setup
+
+### Docker Compose
 
 1. Copy `docker-compose.example.yml` to `docker-compose.yml`, and update the image
    reference if needed. Optionally, copy `.env.example` to `.env` and fill in your TMDB/
@@ -73,6 +87,46 @@ pick.
    who should be able to search and request titles but not manage settings or choose which
    folder something gets filed into.
 
+### Synology Container Manager (no compose file needed)
+
+1. **Registry** tab → search `boostwano/theentertainmentindex` → **Download** → choose the
+   `latest` tag.
+2. **Container** tab → **Create** → select the image you just downloaded. Give the
+   container a name (e.g. `theentertainmentindex`) on the **General Settings** screen.
+   Leave "Enable resource limitation", "Enable auto-restart", and "Set up web portal via
+   Web Station" as you prefer — none are required. Click **Next**.
+3. On **Advanced Settings**:
+   - **Port Settings** — in the empty "Local Port" field, enter the port you want to reach
+     the app on (e.g. `19792`); leave the container port at `5000` and protocol at `TCP`.
+   - **Volume Settings** → **Add Folder**. If you don't already have a shared folder for
+     your containers (commonly named `docker` or `container`), create one first via
+     **Control Panel → Shared Folder**, or use the **Create Folder** button inside this same
+     dialog. Create a subfolder for this app (e.g. `docker/theentertainmentindex`), then a
+     `config` subfolder inside *that*, and select it. Back on the main screen, set its
+     **mount path** to exactly `/config` (case-sensitive, with the leading slash) and leave
+     the mode as **Read/Write** — this is where accounts, settings, and requests get saved,
+     so it needs to persist across restarts/updates.
+   - **Environment** (optional — everything here can also be set later from the app's own
+     Settings page instead): add any variables from `.env.example` if you want them
+     pre-filled, most usefully `TMDB_API_KEY`, `SONARR_URL`, `SONARR_API_KEY`,
+     `RADARR_URL`, `RADARR_API_KEY`. Also worth adding `TZ` (e.g. `Australia/Sydney`) so
+     timestamps in emails and the ⚠ Report feature show your local time instead of UTC.
+     Leave **Capabilities**, **Network** (`bridge` is fine), and **Execution Command**
+     (leave blank — the image's built-in command is what runs) on their defaults.
+4. Review the **Summary** screen, make sure "Run this container after the wizard is
+   finished" is checked, and click **Done**.
+5. Open `http://<your-nas-ip>:<port>` — you'll land on the same first-run **"Create your
+   admin account"** screen as the Docker Compose path. Continue from step 3 in the Docker
+   Compose instructions above.
+
+**Note:** this image doesn't use `PUID`/`PGID` environment variables — those are a
+linuxserver.io convention this app doesn't implement, so setting them has no effect (the
+container always runs as root internally).
+
+If you want the download-ready email feature, also mount your actual Sonarr/Radarr root
+folders read-only (e.g. host `/volume1/Movies` → container `/data/Movies`), matching
+whatever paths you set for your root folders in Settings.
+
 Settings (including accounts and pending requests) are saved to `./config/config.json` on
 the host (via the mounted `/config` volume), so they persist across container
 restarts/rebuilds. Values from `.env` are only used as initial defaults the first time each
@@ -87,6 +141,11 @@ setting is saved — after that, the Settings page is the source of truth.
 - **Root folder** fields must match the path **as seen from inside the Sonarr/Radarr
   container** (i.e. the right-hand side of your Sonarr/Radarr volume mount, such as
   `/data/Movies`), not the path on your NAS/host filesystem.
+- On first run, Settings → Configuration → Root Folders will already show four entries
+  (Movies, Kids Movies, TV, Kids Shows with `/data/...` paths) — these are just built-in
+  placeholder defaults, not anything pulled from your setup. Edit or remove them to match
+  your actual Sonarr/Radarr root folders before adding/requesting anything, or set the
+  `ROOT_FOLDER_*` variables in `.env` beforehand to override the defaults from the start.
 
 ## Accessing this from outside your home network
 
