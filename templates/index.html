@@ -176,6 +176,51 @@
     z-index: 100; align-items: center; justify-content: center; padding: 20px;
   }
   #modalOverlay.open { display: flex; }
+  #installPromptOverlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    z-index: 110; align-items: center; justify-content: center; padding: 20px;
+  }
+  #installPromptOverlay.open { display: flex; }
+  #installPromptCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 360px; width: 100%; padding: 28px 24px; text-align: center;
+  }
+  #reportOverlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    z-index: 110; align-items: center; justify-content: center; padding: 20px;
+  }
+  #reportOverlay.open { display: flex; }
+  #reportCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 420px; width: 100%; padding: 24px;
+  }
+  #reportCard h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  #reportCard p { margin: 0 0 14px; color: var(--text-dim); font-size: 0.85rem; line-height: 1.5; }
+  #reportCard textarea {
+    width: 100%; min-height: 110px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: #212733; color: var(--text);
+    font-size: 14px; font-family: inherit; resize: vertical; margin-bottom: 12px;
+  }
+  #reportCard textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .report-file-label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; }
+  #reportScreenshots { width: 100%; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 14px; }
+  .report-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+  .report-actions button {
+    border-radius: 20px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .report-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-dim); }
+  .report-primary { background: var(--accent); border: none; color: #08131a; }
+  .install-prompt-icon { font-size: 40px; margin-bottom: 12px; }
+  #installPromptCard h3 { margin: 0 0 10px; font-size: 1.1rem; }
+  #installPromptCard p { margin: 0 0 20px; color: var(--text-dim); font-size: 0.9rem; line-height: 1.5; }
+  .install-prompt-actions { display: flex; gap: 10px; justify-content: center; }
+  .install-prompt-actions button {
+    border-radius: 20px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .install-prompt-secondary {
+    background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+  }
+  .install-prompt-primary { background: var(--accent); border: none; color: #08131a; }
   #modalCard {
     background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
     max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; position: relative;
@@ -222,6 +267,9 @@
   #settingsPage {
     max-width: 640px; margin: 0 auto; padding: 8px 4px 40px;
   }
+  .page-sticky-header {
+    position: sticky; top: 64px; background: var(--bg); z-index: 15; padding-bottom: 4px;
+  }
   #guidePage {
     max-width: 860px; margin: 0 auto; padding: 8px 4px 40px;
   }
@@ -252,15 +300,21 @@
     .guide-nav a.active { border-left-color: transparent; border-bottom-color: var(--accent, #6ea8fe); }
   }
   #topBar {
-    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
     flex-wrap: wrap; max-width: 1100px; margin: 0 auto 12px; padding: 10px 4px;
     position: sticky; top: 0; z-index: 20; background: var(--bg);
   }
-  #configBtn, #guideBtn, #installBtn {
+  #configBtn, #guideBtn, #installBtn, #donateBtn, #reportBtn {
     height: 40px; border-radius: 20px; background: var(--panel);
-    border: 1px solid var(--border); font-size: 14px; padding: 0 16px; flex-shrink: 0;
-    font-weight: 600; color: var(--text);
+    border: 1px solid var(--border); font-size: 15px; padding: 0 16px; flex-shrink: 0;
+    font-weight: 600; color: var(--text); white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1;
   }
+  #donateBtn {
+    background: #2a2410; border-color: #4a3d10; color: #ffd76a; text-decoration: none;
+    display: inline-flex; align-items: center;
+  }
+  #donateBtn:hover { background: #352d14; }
   #guidePage ul { padding-left: 20px; margin: 8px 0; }
   #guidePage li { margin-bottom: 6px; line-height: 1.4; }
   #guidePage p { line-height: 1.5; margin: 0 0 8px; color: #d5d8de; }
@@ -272,6 +326,11 @@
     color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 6px;
   }
   .guide-support-footer a:hover { text-decoration: underline; }
+  .guide-shot {
+    display: block; max-width: 100%; margin: 10px 0 4px; border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .guide-shot-caption { font-size: 11.5px; color: var(--text-dim); margin: 0 0 4px; }
   #logoutBtn {
     height: 40px; border-radius: 20px; background: var(--panel);
     border: 1px solid var(--border); font-size: 14px; padding: 0 16px; text-decoration: none;
@@ -324,14 +383,26 @@
     .req-actions select { flex: 1 1 100%; }
   }
   .settings-form { display: flex; flex-direction: column; gap: 14px; }
-  .settings-group { border-top: 1px solid var(--border); padding-top: 12px; }
-  .settings-group h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--accent); }
+  .settings-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px; margin-bottom: 4px;
+  }
+  .settings-group.span-full { grid-column: 1 / -1; }
+  .settings-group {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 16px 14px;
+  }
+  .settings-group h3 { margin: 0 0 12px; font-size: 0.95rem; color: var(--accent); }
   .settings-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
   .settings-row label { width: 140px; flex-shrink: 0; font-size: 0.85rem; color: var(--text-dim); }
   .settings-row input { flex: 1; min-width: 0; }
-  .settings-row .test-result { font-size: 0.8rem; min-width: 70px; text-align: right; }
   .settings-row .password-row { position: relative; flex: 1; min-width: 0; }
-  .settings-row .password-row input { width: 100%; padding-right: 60px; }
+  .settings-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .settings-field label { width: auto; font-size: 0.78rem; color: var(--text-dim); }
+  .settings-field input, .settings-field select { width: 100%; }
+  .settings-field .password-row { position: relative; width: 100%; }
+  .settings-actions .test-result { font-size: 0.8rem; }
+  .settings-row .password-row input, .settings-field .password-row input { width: 100%; padding-right: 60px; }
   .toggle-password {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
     width: auto; padding: 4px 8px; background: transparent; color: var(--text-dim);
@@ -372,6 +443,8 @@
     <button id="requestsBtn" onclick="openBell()" title="Notifications">🔔<span class="badge" id="requestsBadge" style="display:none;"></span></button>
     <button id="guideBtn" onclick="openGuide()" title="User Guide">❓ Guide</button>
     <button id="installBtn" onclick="installApp()" title="Install App" style="display:none;">📲 Install</button>
+    <a id="donateBtn" href="https://buymeacoffee.com/boostwano" target="_blank" rel="noopener" title="Support this project">☕ Donate</a>
+    <button id="reportBtn" onclick="openReportError()" title="Report an error">⚠ Report</button>
     <button id="configBtn" onclick="openSettings()" title="Settings">⚙ Settings</button>
     <a id="logoutBtn" href="/logout" title="Log out">⎋ Logout</a>
   </div>
@@ -467,8 +540,10 @@
   <div id="settingsPage" style="display:none;"></div>
 
   <div id="guidePage" style="display:none;">
-    <div class="modal-back" onclick="closeGuidePage()">← Back</div>
-    <h2 style="margin-top:0;">User Guide</h2>
+    <div class="page-sticky-header">
+      <div class="modal-back" onclick="closeGuidePage()">← Back</div>
+      <h2 style="margin-top:0;">User Guide</h2>
+    </div>
 
     <div id="adminGuideContent" style="display:none;" class="guide-layout">
       <nav class="guide-nav">
@@ -479,6 +554,7 @@
         <a href="#admin-config">Settings → Configuration</a>
         <a href="#admin-users">Settings → Users</a>
         <a href="#admin-notify">Download-ready emails</a>
+        <a href="#admin-report">Report button</a>
       </nav>
       <div class="guide-sections settings-form">
         <div class="settings-group" id="admin-searching">
@@ -494,6 +570,8 @@
               aren't official genres (e.g. Martial Arts, Zombie, Heist), or the "search a
               studio" box to browse a specific studio's catalog (e.g. Shaw Brothers, A24).</li>
           </ul>
+          <img class="guide-shot" src="/static/guide/guide-search.svg" alt="Search screen with Actor/Title/Genre tabs and result badges">
+          <p class="guide-shot-caption">Illustrative mockup — placeholder data.</p>
         </div>
         <div class="settings-group" id="admin-viewing">
           <h3>Viewing a title</h3>
@@ -504,6 +582,8 @@
           <p>A green <b>In Library</b> badge means it's already in Sonarr/Radarr. An amber
             <b>Requested</b> badge means someone already has a pending or approved request for
             it.</p>
+          <img class="guide-shot" src="/static/guide/guide-detail.svg" alt="Detail popup with synopsis, collection, and cast">
+          <p class="guide-shot-caption">Illustrative mockup — placeholder data.</p>
         </div>
         <div class="settings-group" id="admin-adding">
           <h3>Adding titles (you're an admin)</h3>
@@ -515,11 +595,13 @@
           <h3>The 🔔 bell — reviewing requests</h3>
           <p>When a requester submits a title, it shows up under the bell as a <b>Pending
             Title Request</b>. You choose the destination folder there and click
-            <b>Approve</b> (which adds it to Sonarr/Radarr) or <b>Deny</b>. Denying emails the
-            requester (if they have an email on file) telling them to contact you. The same
-            panel shows <b>Pending Account Requests</b> from the public "Request an account"
-            signup page — approving one creates their account and emails them a temporary
-            password.</p>
+            <b>Approve</b> (which adds it to Sonarr/Radarr) or <b>Deny</b>. Either action
+            emails the requester if they have an email on file — approval tells them it's
+            been queued, denial asks them to contact you. The same panel shows <b>Pending
+            Account Requests</b> from the public "Request an account" signup page —
+            approving one creates their account and emails them a temporary password.</p>
+          <img class="guide-shot" src="/static/guide/guide-requests.svg" alt="Pending requests panel with approve/deny controls">
+          <p class="guide-shot-caption">Illustrative mockup — placeholder data.</p>
         </div>
         <div class="settings-group" id="admin-config">
           <h3>Settings → Configuration tab</h3>
@@ -528,6 +610,22 @@
             Movies, Anime, whatever — each tagged Movie or TV), SMTP settings for outgoing
             email, a manual "Check Now" button for the hourly download-ready check (see
             below), and your own password change.</p>
+          <p><b>About the SMTP email settings:</b> whatever account you enter here is what
+            actually sends every outgoing email — new account requests, approvals/denials,
+            download-ready notices, and ⚠ Report submissions. Because your real address is
+            visible to anyone who replies (or who receives a request-related email and looks
+            at the headers), it's worth creating a separate, dedicated email account just for
+            this app (a free Gmail/Outlook/Proton account works fine) rather than using your
+            everyday personal address — that way requesters, and anyone probing the platform
+            for spam targets, never see your main inbox at all. Just don't bother checking
+            that inbox for replies; nobody needs to reply to these emails.</p>
+          <p>A true unreachable "no-reply" sender (one that bounces replies automatically)
+            needs your own domain with mail routing rules — more setup than most self-hosters
+            want. A dedicated throwaway account gets you the same practical protection with
+            none of that complexity: if it ever gets spammed, you just stop using it, and your
+            real email was never exposed.</p>
+          <img class="guide-shot" src="/static/guide/guide-settings.svg" alt="Settings screen showing Configuration and Users tabs">
+          <p class="guide-shot-caption">Illustrative mockup — placeholder data.</p>
         </div>
         <div class="settings-group" id="admin-users">
           <h3>Settings → Users tab</h3>
@@ -545,6 +643,13 @@
             folder for a matching file. The first time it finds one, it emails the requester
             that it's ready to watch — and only ever sends that email once per request.</p>
         </div>
+        <div class="settings-group" id="admin-report">
+          <h3>⚠ Report button</h3>
+          <p>Anyone (including you) can click <b>⚠ Report</b> in the top bar to describe a
+            problem they've hit, with the option to attach up to 3 screenshots (5 MB each).
+            It emails you the description, any screenshots, and the date, time, and page
+            they were on — sent to your Configuration → Notification email.</p>
+        </div>
       </div>
     </div>
 
@@ -555,6 +660,7 @@
         <a href="#req-requesting">Requesting a title</a>
         <a href="#req-bell">The bell — your notifications</a>
         <a href="#req-password">Changing your password</a>
+        <a href="#req-report">Reporting a problem</a>
       </nav>
       <div class="guide-sections settings-form">
         <div class="settings-group" id="req-searching">
@@ -566,6 +672,8 @@
             <li><b>Genre</b> — pick from genre pills, or use the search boxes underneath for
               specific themes or studios.</li>
           </ul>
+          <img class="guide-shot" src="/static/guide/guide-search.svg" alt="Search screen with Actor/Title/Genre tabs and result badges">
+          <p class="guide-shot-caption">Illustrative mockup — placeholder data.</p>
         </div>
         <div class="settings-group" id="req-viewing">
           <h3>Viewing a title</h3>
@@ -574,6 +682,8 @@
             collection.</p>
           <p>A green <b>In Library</b> badge means it's already available. An amber
             <b>Requested</b> badge means it's already pending — no need to request it again.</p>
+          <img class="guide-shot" src="/static/guide/guide-detail.svg" alt="Detail popup with synopsis, collection, and cast">
+          <p class="guide-shot-caption">Illustrative mockup — placeholder data.</p>
         </div>
         <div class="settings-group" id="req-requesting">
           <h3>Requesting a title</h3>
@@ -592,6 +702,12 @@
           <h3>Changing your password</h3>
           <p>Open Settings (gear icon) to change your password at any time.</p>
         </div>
+        <div class="settings-group" id="req-report">
+          <h3>Reporting a problem</h3>
+          <p>Hit something broken? Click <b>⚠ Report</b> in the top bar and describe what
+            happened — you can attach a screenshot or two if it helps explain it. It emails
+            the admin directly with the date, time, and what page you were on.</p>
+        </div>
       </div>
     </div>
     <p class="guide-support-footer">
@@ -608,9 +724,49 @@
   </div>
 </div>
 
+<div id="installPromptOverlay" onclick="if(event.target===this) dismissInstallPrompt()">
+  <div id="installPromptCard">
+    <div class="install-prompt-icon">📲</div>
+    <h3>Add to your home screen?</h3>
+    <p>Install TheEntertainmentIndex on this device for quick, full-screen access — just
+      like a regular app, no browser bar needed.</p>
+    <div class="install-prompt-actions">
+      <button type="button" class="install-prompt-secondary" onclick="dismissInstallPrompt()">Not now</button>
+      <button type="button" class="install-prompt-primary" onclick="installApp(); dismissInstallPrompt();">Install</button>
+    </div>
+  </div>
+</div>
+
+<div id="reportOverlay" onclick="if(event.target===this) closeReportError()">
+  <div id="reportCard">
+    <h3>⚠ Report an error</h3>
+    <p>Describe what happened — this gets emailed straight to the admin along with the
+      date, time, and page you're on.</p>
+    <textarea id="reportMessage" placeholder="What went wrong?"></textarea>
+    <label for="reportScreenshots" class="report-file-label">📎 Attach screenshot(s) — optional</label>
+    <input type="file" id="reportScreenshots" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+    <div class="report-actions">
+      <span class="test-result" id="reportStatus"></span>
+      <button type="button" class="report-secondary" onclick="closeReportError()">Cancel</button>
+      <button type="button" class="report-primary" onclick="submitErrorReport()">Send report</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const TMDB_IMG = "https://image.tmdb.org/t/p/w200";
 const TMDB_IMG_LARGE = "https://image.tmdb.org/t/p/w300";
+const PLACEHOLDER_POSTER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">' +
+  '<rect width="200" height="300" fill="#212733"/>' +
+  '<text x="100" y="138" text-anchor="middle" fill="#7d8494" font-family="Segoe UI, Arial, sans-serif" font-size="34">🎬</text>' +
+  '<text x="100" y="172" text-anchor="middle" fill="#9aa3b2" font-family="Segoe UI, Arial, sans-serif" font-size="15">No cover</text>' +
+  '<text x="100" y="192" text-anchor="middle" fill="#9aa3b2" font-family="Segoe UI, Arial, sans-serif" font-size="15">available</text>' +
+  '</svg>'
+);
+function posterSrc(path, large) {
+  return path ? (large ? TMDB_IMG_LARGE : TMDB_IMG) + path : PLACEHOLDER_POSTER;
+}
 let radarrProfiles = [], sonarrProfiles = [];
 let currentCredits = [];
 let rootFoldersCache = [];
@@ -675,12 +831,12 @@ async function openMyNotifications() {
   const items = await res.json();
   const rows = items.length
     ? items.map(r => {
-        const img = r.poster_path ? `${TMDB_IMG}${r.poster_path}` : '';
+        const img = posterSrc(r.poster_path);
         const statusLabel = r.status === 'approved' ? 'Approved' : 'Denied';
         const statusClass = r.status === 'approved' ? 'ok' : 'err';
         return `
           <div class="req-row">
-            <img src="${img}" onerror="this.style.display='none'">
+            <img src="${img}" onerror="this.onerror=null;this.src=PLACEHOLDER_POSTER;">
             <div class="req-info">
               <div class="req-title">${r.title} ${r.year ? '(' + r.year + ')' : ''}</div>
               <div class="req-meta">${r.media_type.toUpperCase()}</div>
@@ -755,16 +911,16 @@ async function openRequests() {
   const pending = reqRes.filter(r => r.status === 'pending');
   const rows = pending.length
     ? pending.map(r => {
-        const img = r.poster_path ? `${TMDB_IMG}${r.poster_path}` : '';
+        const img = posterSrc(r.poster_path);
         return `
           <div class="req-row" data-id="${r.id}">
-            <img src="${img}" onerror="this.style.display='none'">
+            <img src="${img}" onerror="this.onerror=null;this.src=PLACEHOLDER_POSTER;">
             <div class="req-info">
               <div class="req-title">${r.title} ${r.year ? '(' + r.year + ')' : ''}</div>
               <div class="req-meta">${r.media_type.toUpperCase()} · requested by ${r.requested_by}</div>
             </div>
             <div class="req-actions">
-              <select class="dest">${destOptionsFor(r.media_type)}</select>
+              <select class="dest">${destOptionsFor(r.media_type, r.genre_ids)}</select>
               <button onclick="handleRequest('${r.id}', 'approve', this)">Approve</button>
               <button class="deny" onclick="handleRequest('${r.id}', 'deny', this)">Deny</button>
             </div>
@@ -833,19 +989,23 @@ async function handleRequest(id, action, btn) {
   }
 }
 
-function destOptionsFor(mediaType) {
+const KIDS_GENRE_IDS = [16, 10751, 10762]; // Animation, Family, Kids (TV)
+
+function destOptionsFor(mediaType, genreIds) {
   const type = mediaType === 'movie' ? 'movie' : 'tv';
   const matches = rootFoldersCache.filter(rf => rf.type === type);
   if (!matches.length) {
     return `<option value="">No root folders configured</option>`;
   }
-  return matches.map(rf => `<option value="${rf.id}">${rf.label}</option>`).join('');
+  const isKids = Array.isArray(genreIds) && genreIds.some(id => KIDS_GENRE_IDS.includes(id));
+  const kidsFolder = isKids ? matches.find(rf => /kids?/i.test(rf.label) || /kids?/i.test(rf.id)) : null;
+  return matches.map(rf => `<option value="${rf.id}"${kidsFolder && rf.id === kidsFolder.id ? ' selected' : ''}>${rf.label}</option>`).join('');
 }
 
 function fieldRow(label, id, value, type = 'text') {
   if (type === 'password') {
     return `
-      <div class="settings-row">
+      <div class="settings-field">
         <label for="${id}">${label}</label>
         <div class="password-row">
           <input id="${id}" type="password" value="${(value || '').replace(/"/g, '&quot;')}">
@@ -855,7 +1015,7 @@ function fieldRow(label, id, value, type = 'text') {
     `;
   }
   return `
-    <div class="settings-row">
+    <div class="settings-field">
       <label for="${id}">${label}</label>
       <input id="${id}" type="${type}" value="${(value || '').replace(/"/g, '&quot;')}">
     </div>
@@ -917,6 +1077,7 @@ async function openSettings() {
   const isAdmin = currentUser.role === 'admin';
 
   const configTab = `
+    <div class="settings-grid">
       <div class="settings-group">
         <h3>TMDB</h3>
         ${fieldRow('API Key', 'cfg_tmdb_api_key', '', 'password')}
@@ -929,7 +1090,7 @@ async function openSettings() {
         <h3>Sonarr</h3>
         ${fieldRow('URL', 'cfg_sonarr_url', '')}
         ${fieldRow('API Key', 'cfg_sonarr_api_key', '', 'password')}
-        <div class="settings-row" style="align-items:flex-start;">
+        <div class="settings-field">
           <label>Requester TV Profiles</label>
           <div id="sonarrProfileChecks" class="profile-checks"></div>
         </div>
@@ -943,7 +1104,7 @@ async function openSettings() {
         <h3>Radarr</h3>
         ${fieldRow('URL', 'cfg_radarr_url', '')}
         ${fieldRow('API Key', 'cfg_radarr_api_key', '', 'password')}
-        <div class="settings-row" style="align-items:flex-start;">
+        <div class="settings-field">
           <label>Requester Movie Profiles</label>
           <div id="radarrProfileChecks" class="profile-checks"></div>
         </div>
@@ -963,7 +1124,7 @@ async function openSettings() {
         ${fieldRow('SMTP Password', 'cfg_smtp_password', '', 'password')}
         ${fieldRow('From Address', 'cfg_smtp_from', '')}
         <div class="settings-row">
-          <label for="cfg_smtp_use_tls">Use TLS</label>
+          <label for="cfg_smtp_use_tls" style="width:auto;">Use TLS</label>
           <input id="cfg_smtp_use_tls" type="checkbox" style="width:auto;flex:0;">
         </div>
         <div class="settings-actions">
@@ -971,7 +1132,7 @@ async function openSettings() {
           <button onclick="testConn('email')">Send Test Email</button>
         </div>
       </div>
-      <div class="settings-group">
+      <div class="settings-group span-full">
         <h3>Root Folders</h3>
         <div class="rf-header">
           <span>Label</span><span>Path (inside Sonarr/Radarr container)</span><span>Type</span><span></span>
@@ -998,6 +1159,7 @@ async function openSettings() {
           <button type="button" onclick="changePassword()">Change Password</button>
         </div>
       </div>
+    </div>
       <div class="settings-actions">
         <span class="status" id="settingsStatus"></span>
         <button onclick="saveSettings()">Save</button>
@@ -1005,24 +1167,24 @@ async function openSettings() {
   `;
 
   const usersTab = `
-      <div class="settings-group" style="border-top:none; padding-top:0;">
+      <div class="settings-group">
         <div id="userList"></div>
-        <div class="settings-row">
+        <div class="settings-field">
           <label>New username</label>
           <input id="newUsername" placeholder="Username">
         </div>
-        <div class="settings-row">
+        <div class="settings-field">
           <label>Email (optional)</label>
           <input id="newUserEmail" type="email" placeholder="For request notifications">
         </div>
-        <div class="settings-row">
+        <div class="settings-field">
           <label>New password</label>
           <div class="password-row">
             <input id="newUserPassword" type="password" placeholder="At least 8 characters">
             <button type="button" class="toggle-password" onclick="toggleSettingsPassword('newUserPassword', this)">Show</button>
           </div>
         </div>
-        <div class="settings-row">
+        <div class="settings-field">
           <label>Role</label>
           <select id="newUserRole">
             <option value="requester">Requester</option>
@@ -1058,11 +1220,14 @@ async function openSettings() {
   `;
 
   document.getElementById('settingsPage').innerHTML = `
-    <div class="modal-back" onclick="closeSettingsPage()">← Back</div>
-    <h2 style="margin-top:0;">Settings</h2>
+    <div class="page-sticky-header">
+      <div class="modal-back" onclick="closeSettingsPage()">← Back</div>
+      <h2 style="margin-top:0;">Settings</h2>
+    </div>
     ${adminBody}
   `;
   document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('guidePage').style.display = 'none';
   document.getElementById('settingsPage').style.display = 'block';
   window.scrollTo(0, 0);
 
@@ -1591,10 +1756,31 @@ async function searchPerson() {
 
 let radarrLibraryIds = new Set();
 let sonarrLibraryKeys = new Set();
+let sonarrLibraryByTitle = new Map();
 let requestStatusIndex = new Map();
 
 function tvKey(title, year) {
   return `${(title || '').trim().toLowerCase()}|${year || ''}`;
+}
+
+function normalizeTitle(title) {
+  return (title || '')
+    .toLowerCase()
+    .replace(/\s*\(?(19|20)\d{2}\)?\s*$/, '')
+    .replace(/^(the|a|an)\s+/i, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function isInSonarrLibrary(title, year) {
+  const years = sonarrLibraryByTitle.get(normalizeTitle(title));
+  if (!years) return false;
+  if (!year) return true;
+  const y = parseInt(year, 10);
+  for (const sy of years) {
+    if (!sy || Math.abs(sy - y) <= 1) return true;
+  }
+  return false;
 }
 
 async function loadLibraryStatus() {
@@ -1606,6 +1792,12 @@ async function loadLibraryStatus() {
     ]);
     radarrLibraryIds = new Set(radarrIds);
     sonarrLibraryKeys = new Set(sonarrList.map(s => tvKey(s.title, s.year)));
+    sonarrLibraryByTitle = new Map();
+    sonarrList.forEach(s => {
+      const key = normalizeTitle(s.title);
+      if (!sonarrLibraryByTitle.has(key)) sonarrLibraryByTitle.set(key, new Set());
+      sonarrLibraryByTitle.get(key).add(s.year);
+    });
     requestStatusIndex = new Map();
     reqStatus.forEach(r => {
       const key = r.media_type === 'movie' ? `movie:${r.tmdb_id}` : `tv:${tvKey(r.title, r.year)}`;
@@ -1625,7 +1817,9 @@ function getItemStatus(item) {
     if (reqStatus === 'approved') return { label: 'In Library', cls: 'in-library' };
   } else {
     const key = tvKey(item.title, item.year);
-    if (sonarrLibraryKeys.has(key)) return { label: 'In Library', cls: 'in-library' };
+    if (sonarrLibraryKeys.has(key) || isInSonarrLibrary(item.title, item.year)) {
+      return { label: 'In Library', cls: 'in-library' };
+    }
     const reqStatus = requestStatusIndex.get(`tv:${key}`);
     if (reqStatus === 'pending') return { label: 'Requested', cls: 'requested' };
     if (reqStatus === 'approved') return { label: 'In Library', cls: 'in-library' };
@@ -1699,12 +1893,12 @@ function renderCredits() {
   credits.forEach(c => {
     const card = document.createElement('div');
     card.className = 'credit-card';
-    const img = c.poster_path ? `${TMDB_IMG}${c.poster_path}` : '';
+    const img = posterSrc(c.poster_path);
     const status = getItemStatus(c);
     const statusBadge = status ? `<div class="status-badge ${status.cls}">${status.label}</div>` : '';
     card.innerHTML = `
       <div class="credit-poster">
-        <img src="${img}" onerror="this.style.display='none'">
+        <img src="${img}" onerror="this.onerror=null;this.src=PLACEHOLDER_POSTER;">
         ${statusBadge}
       </div>
       <div class="credit-title"></div>
@@ -1729,8 +1923,8 @@ function openModal(item, isBack) {
   currentModalItem = item;
 
   const isAdmin = currentUser.role === 'admin';
-  const destSelect = isAdmin ? `<select class="dest" id="modalDest">${destOptionsFor(item.media_type)}</select>` : '';
-  const img = item.poster_path ? `${TMDB_IMG_LARGE}${item.poster_path}` : '';
+  const destSelect = isAdmin ? `<select class="dest" id="modalDest">${destOptionsFor(item.media_type, item.genre_ids)}</select>` : '';
+  const img = posterSrc(item.poster_path, true);
   const rating = item.vote_average ? `⭐ ${item.vote_average.toFixed(1)}` : '';
   const backLink = modalHistory.length
     ? `<div class="modal-back">← Back to ${modalHistory[modalHistory.length - 1].title}</div>`
@@ -1740,7 +1934,7 @@ function openModal(item, isBack) {
   document.getElementById('modalBody').innerHTML = `
     <div class="modal-content">
       <div class="credit-poster">
-        <img src="${img}" onerror="this.style.display='none'">
+        <img src="${img}" onerror="this.onerror=null;this.src=PLACEHOLDER_POSTER;">
         ${modalStatusBadge}
       </div>
       <div class="modal-info">
@@ -1750,7 +1944,7 @@ function openModal(item, isBack) {
         <div class="modal-overview">${item.overview || 'No description available.'}</div>
         <div class="modal-controls">
           ${destSelect}
-          <button id="modalAddBtn">${isAdmin ? 'Add' : 'Request'}</button>
+          <button id="modalAddBtn" ${modalStatus ? 'disabled' : ''}>${modalStatus ? modalStatus.label : (isAdmin ? 'Add' : 'Request')}</button>
           <div class="status" id="modalStatus"></div>
         </div>
         <div id="modalCollection"></div>
@@ -1758,7 +1952,9 @@ function openModal(item, isBack) {
       </div>
     </div>
   `;
-  document.getElementById('modalAddBtn').addEventListener('click', (e) => addItem(item, e.target));
+  if (!modalStatus) {
+    document.getElementById('modalAddBtn').addEventListener('click', (e) => addItem(item, e.target));
+  }
   if (modalHistory.length) {
     document.querySelector('.modal-back').addEventListener('click', goBackModal);
   }
@@ -1828,10 +2024,10 @@ async function loadCollection(tmdbId) {
   others.forEach(p => {
     const thumb = document.createElement('div');
     thumb.className = 'collection-thumb';
-    const img = p.poster_path ? `${TMDB_IMG}${p.poster_path}` : '';
+    const img = posterSrc(p.poster_path);
     const pStatus = getItemStatus(p);
     const pBadge = pStatus ? `<div class="status-badge ${pStatus.cls}" style="font-size:8px;padding:2px 5px;">${pStatus.label}</div>` : '';
-    thumb.innerHTML = `<div class="credit-poster"><img src="${img}" onerror="this.style.display='none'">${pBadge}</div><div class="collection-thumb-title"></div>`;
+    thumb.innerHTML = `<div class="credit-poster"><img src="${img}" onerror="this.onerror=null;this.src=PLACEHOLDER_POSTER;">${pBadge}</div><div class="collection-thumb-title"></div>`;
     thumb.querySelector('.collection-thumb-title').textContent = `${p.title}${p.year ? ' (' + p.year + ')' : ''}`;
     thumb.addEventListener('click', () => openModal(p));
     row.appendChild(thumb);
@@ -1908,14 +2104,14 @@ async function addItem(item, btn) {
       res = await fetch('/api/add/movie', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tmdb_id: item.tmdb_id, title: item.title, year: item.year, poster_path: item.poster_path, quality_profile_id: parseInt(qp), destination: dest })
+        body: JSON.stringify({ tmdb_id: item.tmdb_id, title: item.title, year: item.year, poster_path: item.poster_path, genre_ids: item.genre_ids || [], quality_profile_id: parseInt(qp), destination: dest })
       });
     } else {
       const qp = document.getElementById('sonarrProfile').value;
       res = await fetch('/api/add/series', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: item.title, year: item.year, poster_path: item.poster_path, quality_profile_id: parseInt(qp), destination: dest })
+        body: JSON.stringify({ title: item.title, year: item.year, poster_path: item.poster_path, genre_ids: item.genre_ids || [], quality_profile_id: parseInt(qp), destination: dest })
       });
     }
     const data = await res.json();
@@ -1939,6 +2135,10 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
+
+setInterval(() => {
+  if (currentCredits.length) loadLibraryStatus();
+}, 5 * 60 * 1000);
 
 let deferredInstallPrompt = null;
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1966,8 +2166,92 @@ async function installApp() {
   }
   if (isIOS) {
     alert('To install: tap the Share icon in Safari, then "Add to Home Screen".');
+  } else {
+    alert('Look for an "Install app" or "Add to Home Screen" option in your browser\'s menu.');
   }
 }
+
+function dismissInstallPrompt() {
+  document.getElementById('installPromptOverlay').classList.remove('open');
+}
+
+function openReportError() {
+  document.getElementById('reportMessage').value = '';
+  document.getElementById('reportScreenshots').value = '';
+  document.getElementById('reportStatus').textContent = '';
+  document.getElementById('reportStatus').className = 'test-result';
+  document.getElementById('reportOverlay').classList.add('open');
+}
+
+function closeReportError() {
+  document.getElementById('reportOverlay').classList.remove('open');
+}
+
+async function submitErrorReport() {
+  const message = document.getElementById('reportMessage').value.trim();
+  const statusEl = document.getElementById('reportStatus');
+  if (!message) {
+    statusEl.textContent = 'Please describe what happened';
+    statusEl.className = 'test-result status err';
+    return;
+  }
+  const files = document.getElementById('reportScreenshots').files;
+  if (files.length > 3) {
+    statusEl.textContent = 'Please attach at most 3 screenshots';
+    statusEl.className = 'test-result status err';
+    return;
+  }
+  for (const f of files) {
+    if (f.size > 5 * 1024 * 1024) {
+      statusEl.textContent = `"${f.name}" is over 5 MB`;
+      statusEl.className = 'test-result status err';
+      return;
+    }
+  }
+  statusEl.textContent = 'Sending...';
+  statusEl.className = 'test-result';
+  try {
+    const queryEl = document.getElementById('query');
+    const context = `Tab: ${currentMode}` + (queryEl && queryEl.value.trim() ? ` | Search: "${queryEl.value.trim()}"` : '');
+    const formData = new FormData();
+    formData.append('message', message);
+    formData.append('url', window.location.href);
+    formData.append('context', context);
+    for (const f of files) formData.append('screenshots', f);
+    const res = await fetch('/api/report-error', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (res.ok) {
+      statusEl.textContent = 'Sent — thank you!';
+      statusEl.className = 'test-result status ok';
+      setTimeout(closeReportError, 1200);
+    } else {
+      statusEl.textContent = data.error || 'Could not send';
+      statusEl.className = 'test-result status err';
+    }
+  } catch (e) {
+    statusEl.textContent = 'Error: ' + e.message;
+    statusEl.className = 'test-result status err';
+  }
+}
+
+(function maybeShowInstallPrompt() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('welcome') === '1') {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('welcome');
+    window.history.replaceState({}, '', url);
+    if (!isStandalone) {
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          document.getElementById('installPromptOverlay').classList.add('open');
+        }, 400);
+      });
+    }
+  }
+})();
 </script>
 </body>
 </html>

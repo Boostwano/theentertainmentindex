@@ -7,6 +7,8 @@ import time
 import uuid
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from email.mime.image import MIMEImage
 from functools import wraps
 
 import requests
@@ -62,11 +64,20 @@ ADMIN_ONLY_CONFIG_FIELDS = {
 }
 
 
-def send_email(cfg, to_address, subject, body):
+def send_email(cfg, to_address, subject, body, attachments=None):
     if not cfg.get("smtp_host") or not to_address:
         return False, "Email is not configured"
     try:
-        msg = MIMEText(body)
+        if attachments:
+            msg = MIMEMultipart()
+            msg.attach(MIMEText(body))
+            for filename, data, mimetype in attachments:
+                subtype = (mimetype.split("/")[-1] if mimetype else "png") or "png"
+                img = MIMEImage(data, _subtype=subtype)
+                img.add_header("Content-Disposition", "attachment", filename=filename)
+                msg.attach(img)
+        else:
+            msg = MIMEText(body)
         msg["Subject"] = subject
         msg["From"] = cfg.get("smtp_from") or cfg.get("smtp_username") or "theentertainmentindex@localhost"
         msg["To"] = to_address
@@ -81,8 +92,8 @@ def send_email(cfg, to_address, subject, body):
         return False, str(e)
 
 
-def send_notification_email(cfg, subject, body):
-    return send_email(cfg, cfg.get("notify_email"), subject, body)
+def send_notification_email(cfg, subject, body, attachments=None):
+    return send_email(cfg, cfg.get("notify_email"), subject, body, attachments=attachments)
 
 
 def find_user(cfg, username):
@@ -322,7 +333,7 @@ def force_password_change():
             user["password_hash"] = generate_password_hash(new_password)
             user["must_change_password"] = False
             save_config({"users": cfg["users"]})
-            return redirect(url_for("index"))
+            return redirect(url_for("index", welcome=1))
     return render_template("force_password_change.html", error=error)
 
 
@@ -605,6 +616,7 @@ def build_media_item(c, media_type):
         "poster_path": c.get("poster_path"),
         "overview": c.get("overview"),
         "vote_average": c.get("vote_average"),
+        "genre_ids": c.get("genre_ids", []),
     }
 
 
@@ -778,6 +790,7 @@ def person_credits(person_id):
                 "character": c.get("character"),
                 "overview": c.get("overview"),
                 "vote_average": c.get("vote_average"),
+                "genre_ids": c.get("genre_ids", []),
             }
         )
     items.sort(key=lambda x: x["year"] or "0000", reverse=True)
@@ -981,6 +994,7 @@ def queue_request(cfg, body):
         "title": body.get("title"),
         "year": body.get("year"),
         "poster_path": body.get("poster_path"),
+        "genre_ids": body.get("genre_ids", []),
         "quality_profile_id": body["quality_profile_id"],
         "destination": body["destination"],
         "requested_by": session.get("username"),
@@ -1068,6 +1082,18 @@ def approve_request(request_id):
     target["destination"] = destination
     target["seen_by_requester"] = False
     save_config({"requests": reqs})
+
+    requester = find_user(cfg, target["requested_by"])
+    if requester and requester.get("email"):
+        year_str = f" ({target['year']})" if target.get("year") else ""
+        send_email(
+            cfg,
+            requester["email"],
+            f"Your request for {target['title']}{year_str} was approved",
+            f"Your request for \"{target['title']}\"{year_str} was approved and has been "
+            f"queued to be actioned.\n\n"
+            f"You'll get another email once it's downloaded and ready to watch.",
+        )
     return jsonify({"ok": True})
 
 
@@ -1093,6 +1119,52 @@ def deny_request(request_id):
             f"Your request for \"{target['title']}\"{year_str} was denied.\n\n"
             f"Please contact the admin to find out why.",
         )
+    return jsonify({"ok": True})
+
+
+MAX_REPORT_SCREENSHOTS = 3
+MAX_REPORT_SCREENSHOT_BYTES = 5 * 1024 * 1024
+ALLOWED_SCREENSHOT_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+
+
+@app.route("/api/report-error", methods=["POST"])
+def report_error():
+    cfg = load_config()
+    message = (request.form.get("message") or "").strip()
+    if not message:
+        return jsonify({"error": "Please describe what happened"}), 400
+    if len(message) > 2000:
+        message = message[:2000]
+
+    username = session.get("username", "unknown")
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    page_url = (request.form.get("url") or "").strip()[:500]
+    context = (request.form.get("context") or "").strip()[:300]
+
+    attachments = []
+    files = request.files.getlist("screenshots")[:MAX_REPORT_SCREENSHOTS]
+    for f in files:
+        if not f or not f.filename:
+            continue
+        if f.mimetype not in ALLOWED_SCREENSHOT_TYPES:
+            return jsonify({"error": f"Unsupported file type: {f.mimetype}"}), 400
+        data = f.read(MAX_REPORT_SCREENSHOT_BYTES + 1)
+        if len(data) > MAX_REPORT_SCREENSHOT_BYTES:
+            return jsonify({"error": "Each screenshot must be under 5 MB"}), 400
+        attachments.append((f.filename, data, f.mimetype))
+
+    sent, err = send_notification_email(
+        cfg,
+        f"Error report from {username}",
+        f"User: {username}\n"
+        f"Date/time: {now}\n"
+        f"Page: {page_url or 'not provided'}\n"
+        f"Context: {context or 'not provided'}\n\n"
+        f"Description:\n{message}",
+        attachments=attachments or None,
+    )
+    if not sent:
+        return jsonify({"error": err or "Could not send report"}), 500
     return jsonify({"ok": True})
 
 
@@ -1152,28 +1224,37 @@ def find_media_folder(root_path, title):
 
 
 def check_pending_downloads():
+    start = time.time()
     cfg = load_config()
     reqs = cfg.get("requests", [])
+    pending = [r for r in reqs if r.get("status") == "approved" and not r.get("notified_ready")]
+    print(f"[check_pending_downloads] starting, {len(pending)} pending request(s) to check", flush=True)
     changed = False
-    for r in reqs:
-        if r.get("status") != "approved" or r.get("notified_ready"):
-            continue
+    for r in pending:
+        req_start = time.time()
         root_path = root_folder_path(cfg, r.get("destination"))
         found = find_media_folder(root_path, r.get("title", ""))
+        scan_elapsed = time.time() - req_start
+        print(f"[check_pending_downloads] scanned '{r.get('title')}' in {scan_elapsed:.2f}s (root={root_path}, found={bool(found)})", flush=True)
         if found:
             requester = find_user(cfg, r["requested_by"])
             if requester and requester.get("email"):
                 year_str = f" ({r['year']})" if r.get("year") else ""
-                send_email(
+                email_start = time.time()
+                sent, err = send_email(
                     cfg,
                     requester["email"],
                     f"{r['title']}{year_str} is ready to watch!",
                     f'Good news — "{r["title"]}"{year_str} has finished downloading and is ready to watch.',
                 )
+                email_elapsed = time.time() - email_start
+                print(f"[check_pending_downloads] email for '{r.get('title')}' took {email_elapsed:.2f}s (sent={sent}, err={err})", flush=True)
             r["notified_ready"] = True
             changed = True
     if changed:
         save_config({"requests": reqs})
+    total_elapsed = time.time() - start
+    print(f"[check_pending_downloads] done in {total_elapsed:.2f}s total", flush=True)
 
 
 @app.route("/api/check-downloads-now", methods=["POST"])

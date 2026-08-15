@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <rect width="960" height="640" fill="#10131a"/>
+
+  <!-- top bar -->
+  <rect x="0" y="0" width="960" height="64" fill="#10131a"/>
+  <g font-size="12.5" font-weight="600">
+    <rect x="330" y="14" width="110" height="36" rx="18" fill="#4fc3f7"/>
+    <text x="385" y="37" text-anchor="middle" fill="#08131a">yourname</text>
+    <circle cx="460" cy="32" r="18" fill="#1a1e27" stroke="#2a3040"/>
+    <text x="460" y="37" text-anchor="middle" fill="#ffd76a" font-size="14">🔔</text>
+    <rect x="490" y="14" width="86" height="36" rx="18" fill="#1a1e27" stroke="#2a3040"/>
+    <text x="533" y="37" text-anchor="middle" fill="#e8eaed">❓ Guide</text>
+    <rect x="586" y="14" width="90" height="36" rx="18" fill="#2a2410" stroke="#4a3d10"/>
+    <text x="631" y="37" text-anchor="middle" fill="#ffd76a">☕ Donate</text>
+    <rect x="686" y="14" width="98" height="36" rx="18" fill="#1a1e27" stroke="#2a3040"/>
+    <text x="735" y="37" text-anchor="middle" fill="#e8eaed">⚙ Settings</text>
+    <rect x="794" y="14" width="90" height="36" rx="18" fill="#1a1e27" stroke="#2a3040"/>
+    <text x="839" y="37" text-anchor="middle" fill="#e8eaed">⏻ Logout</text>
+  </g>
+
+  <!-- logo banner -->
+  <rect x="330" y="84" width="300" height="110" rx="10" fill="#f4f5f7"/>
+  <polygon points="410,110 418,128 438,128 421,140 428,158 410,147 392,158 399,140 382,128 402,128"
+           fill="#1e3a5f"/>
+  <text x="450" y="130" fill="#1e3a5f" font-size="20" font-weight="800">Your</text>
+  <text x="497" y="130" fill="#c9962c" font-size="20" font-weight="800">App</text>
+  <text x="450" y="148" fill="#1e3a5f" font-size="20" font-weight="800">Name</text>
+  <text x="410" y="178" text-anchor="middle" fill="#7d8a99" font-size="9" letter-spacing="1">BROWSE · DISCOVER · REQUEST</text>
+
+  <!-- mode tabs -->
+  <rect x="393" y="216" width="70" height="34" rx="17" fill="#4fc3f7"/>
+  <text x="428" y="238" text-anchor="middle" fill="#08131a" font-size="13" font-weight="700">Actor</text>
+  <rect x="469" y="216" width="70" height="34" rx="17" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="504" y="238" text-anchor="middle" fill="#e8eaed" font-size="13" font-weight="700">Title</text>
+  <rect x="545" y="216" width="70" height="34" rx="17" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="580" y="238" text-anchor="middle" fill="#e8eaed" font-size="13" font-weight="700">Genre</text>
+
+  <!-- search box -->
+  <rect x="330" y="264" width="230" height="40" rx="8" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="344" y="289" fill="#5a6272" font-size="13">Search for an actor...</text>
+  <rect x="568" y="264" width="62" height="40" rx="8" fill="#4fc3f7"/>
+  <text x="599" y="289" text-anchor="middle" fill="#08131a" font-size="13" font-weight="700">Search</text>
+
+  <!-- results grid -->
+  <g>
+    <!-- card 1 -->
+    <rect x="220" y="340" width="130" height="230" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+    <rect x="230" y="350" width="110" height="150" rx="8" fill="#2a3040"/>
+    <rect x="234" y="354" width="46" height="16" rx="4" fill="#7fd97f"/>
+    <text x="257" y="366" text-anchor="middle" fill="#08131a" font-size="8" font-weight="700">IN LIBRARY</text>
+    <text x="285" y="516" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">Example Movie One</text>
+    <text x="285" y="532" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">(2021)</text>
+    <text x="285" y="550" text-anchor="middle" fill="#3aa0ce" font-size="9.5" font-weight="700" letter-spacing="0.5">MOVIE</text>
+
+    <!-- card 2 -->
+    <rect x="365" y="340" width="130" height="230" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+    <rect x="375" y="350" width="110" height="150" rx="8" fill="#2a3040"/>
+    <rect x="379" y="354" width="60" height="16" rx="4" fill="#e8b64f"/>
+    <text x="409" y="366" text-anchor="middle" fill="#08131a" font-size="8" font-weight="700">REQUESTED</text>
+    <text x="430" y="516" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">Example Show Two</text>
+    <text x="430" y="532" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">(2022)</text>
+    <text x="430" y="550" text-anchor="middle" fill="#3aa0ce" font-size="9.5" font-weight="700" letter-spacing="0.5">TV</text>
+
+    <!-- card 3 -->
+    <rect x="510" y="340" width="130" height="230" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+    <rect x="520" y="350" width="110" height="150" rx="8" fill="#2a3040"/>
+    <text x="575" y="516" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">Example Film Three</text>
+    <text x="575" y="532" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">(2019)</text>
+    <text x="575" y="550" text-anchor="middle" fill="#3aa0ce" font-size="9.5" font-weight="700" letter-spacing="0.5">MOVIE</text>
+
+    <!-- card 4 -->
+    <rect x="655" y="340" width="130" height="230" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+    <rect x="665" y="350" width="110" height="150" rx="8" fill="#2a3040"/>
+    <text x="720" y="516" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">Example Series Four</text>
+    <text x="720" y="532" text-anchor="middle" fill="#e8eaed" font-size="11" font-weight="600">(2023)</text>
+    <text x="720" y="550" text-anchor="middle" fill="#3aa0ce" font-size="9.5" font-weight="700" letter-spacing="0.5">TV</text>
+  </g>
+</svg>

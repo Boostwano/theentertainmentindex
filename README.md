@@ -8,6 +8,24 @@ Built because Ombi/Overseerr either don't support actor search (Ombi) or add eve
 from an actor automatically (Radarr's built-in TMDb Person list) instead of letting you
 pick.
 
+## Screenshots
+
+*(Illustrative mockups with placeholder data — not real accounts, titles, or servers.)*
+
+<table>
+<tr>
+<td width="50%"><img src="static/guide/guide-login.svg" alt="Sign-in screen"><br><sub>Sign in — case-sensitivity hint and a show/hide password toggle.</sub></td>
+<td width="50%"><img src="static/guide/guide-search.svg" alt="Search screen"><br><sub>Actor/Title/Genre search with in-library and requested badges.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="static/guide/guide-detail.svg" alt="Detail popup"><br><sub>Detail popup: synopsis, collection, and a clickable cast list.</sub></td>
+<td width="50%"><img src="static/guide/guide-requests.svg" alt="Pending requests panel"><br><sub>Admin's pending-requests panel — approve, deny, pick a folder.</sub></td>
+</tr>
+</table>
+
+<img src="static/guide/guide-settings.svg" alt="Settings screen" width="70%">
+<br><sub>In-app Settings — no manual config file editing required.</sub>
+
 ## Features
 
 - Search TMDB for an actor or actress, with live autocomplete suggestions

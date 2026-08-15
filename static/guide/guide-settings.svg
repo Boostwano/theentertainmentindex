@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <rect width="960" height="620" fill="#10131a"/>
+
+  <text x="330" y="50" fill="#4fc3f7" font-size="12">← Back</text>
+  <text x="330" y="86" fill="#e8eaed" font-size="26" font-weight="700">Settings</text>
+
+  <!-- tabs -->
+  <rect x="330" y="104" width="120" height="34" rx="17" fill="#4fc3f7"/>
+  <text x="390" y="126" text-anchor="middle" fill="#08131a" font-size="12.5" font-weight="700">Configuration</text>
+  <rect x="458" y="104" width="90" height="34" rx="17" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="503" y="126" text-anchor="middle" fill="#e8eaed" font-size="12.5" font-weight="700">Users</text>
+
+  <!-- TMDB group -->
+  <rect x="330" y="156" width="300" height="118" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="346" y="180" fill="#4fc3f7" font-size="13" font-weight="700">TMDB</text>
+  <text x="346" y="204" fill="#9aa3b2" font-size="11">API Key</text>
+  <rect x="346" y="210" width="200" height="30" rx="6" fill="#212733" stroke="#2a3040"/>
+  <text x="356" y="230" fill="#5a6272" font-size="12">••••••••••••••••</text>
+  <text x="558" y="230" text-anchor="end" fill="#9aa3b2" font-size="10" font-weight="600">Show</text>
+  <rect x="346" y="248" width="60" height="24" rx="6" fill="#212733" stroke="#2a3040"/>
+  <text x="376" y="264" text-anchor="middle" fill="#e8eaed" font-size="10.5">Test</text>
+
+  <!-- Sonarr/Radarr group -->
+  <rect x="646" y="156" width="300" height="118" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="662" y="180" fill="#4fc3f7" font-size="13" font-weight="700">Sonarr</text>
+  <text x="662" y="204" fill="#9aa3b2" font-size="11">URL</text>
+  <rect x="662" y="210" width="270" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+  <text x="672" y="228" fill="#5a6272" font-size="11">http://sonarr:8989</text>
+  <text x="662" y="256" fill="#9aa3b2" font-size="11">API Key ••••••••••••••••</text>
+
+  <!-- Root folders -->
+  <rect x="330" y="292" width="616" height="150" rx="12" fill="#1a1e27" stroke="#2a3040"/>
+  <text x="346" y="316" fill="#4fc3f7" font-size="13" font-weight="700">Root Folders</text>
+  <g font-size="11" fill="#e8eaed">
+    <rect x="346" y="330" width="180" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+    <text x="356" y="347">Movies</text>
+    <rect x="536" y="330" width="220" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+    <text x="546" y="347" fill="#9aa3b2">/data/Movies</text>
+    <rect x="766" y="330" width="80" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+    <text x="806" y="347" text-anchor="middle">Movie</text>
+
+    <rect x="346" y="364" width="180" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+    <text x="356" y="381">TV</text>
+    <rect x="536" y="364" width="220" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+    <text x="546" y="381" fill="#9aa3b2">/data/TV</text>
+    <rect x="766" y="364" width="80" height="26" rx="6" fill="#212733" stroke="#2a3040"/>
+    <text x="806" y="381" text-anchor="middle">TV</text>
+  </g>
+  <rect x="346" y="400" width="130" height="28" rx="14" fill="#4fc3f7"/>
+  <text x="411" y="418" text-anchor="middle" fill="#08131a" font-size="11" font-weight="700">+ Add root folder</text>
+
+  <!-- Save -->
+  <rect x="866" y="468" width="80" height="36" rx="8" fill="#4fc3f7"/>
+  <text x="906" y="490" text-anchor="middle" fill="#08131a" font-size="12.5" font-weight="700">Save</text>
+</svg>
