@@ -11,6 +11,10 @@ pick.
 **📖 [Setup Guide](docs/SETUP.md)** — installation (Docker Compose or Synology Container
 Manager), where to get the image, and a full HTTPS walkthrough.
 
+**🚀 [Synology Quick Start](docs/CONTAINER_MANAGER_QUICKSTART.md)** — the fastest path if
+you're on a Synology NAS: find the package, install it, and fill in TMDB/Sonarr/Radarr,
+step by step.
+
 **📘 [User Guide](docs/USER_GUIDE.md)** — searching, requesting, admin approval workflow,
 notifications, and Settings reference.
 
