@@ -17,13 +17,25 @@
     --panel: #1a1e27;
     --panel-alt: #212733;
     --border: #2a3040;
-    --accent: #4fc3f7;
-    --accent-dim: #3aa0ce;
+    --accent: {{ accent_color }};
+    --accent-dim: color-mix(in srgb, {{ accent_color }} 78%, #000);
     --text: #e8eaed;
     --text-dim: #9aa3b2;
     --ok: #7fd97f;
     --err: #ff6b6b;
   }
+  .accent-row { display: flex; gap: 8px; align-items: center; }
+  .accent-row input[type=color] {
+    width: 46px; height: 34px; padding: 2px; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--panel-alt);
+  }
+  .accent-hex { width: 110px; text-transform: lowercase; }
+  .accent-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .accent-swatch {
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer; padding: 0;
+    border: 2px solid var(--border);
+  }
+  .accent-swatch.active { border-color: var(--text); }
   * { box-sizing: border-box; }
   body {
     font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
@@ -434,6 +446,20 @@
     .rf-header { display: none; }
     .rf-row { grid-template-columns: 1fr; }
   }
+  .login-log {
+    max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;
+  }
+  .login-log-row {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center;
+    padding: 8px 12px; font-size: 12.5px; border-bottom: 1px solid var(--border);
+  }
+  .login-log-row:last-child { border-bottom: none; }
+  .login-log-user { font-weight: 600; color: var(--text); }
+  .login-log-time { color: var(--text-dim); white-space: nowrap; }
+  .login-log-ip { color: var(--text-dim); font-family: Consolas, monospace; font-size: 11.5px; }
+  @media (max-width: 560px) {
+    .login-log-row { grid-template-columns: 1fr; gap: 2px; }
+  }
 </style>
 </head>
 <body>
@@ -555,6 +581,7 @@
         <a href="#admin-users">Settings → Users</a>
         <a href="#admin-notify">Download-ready emails</a>
         <a href="#admin-push">Push notifications</a>
+        <a href="#admin-activity">Activity log</a>
         <a href="#admin-report">Report button</a>
       </nav>
       <div class="guide-sections settings-form">
@@ -637,6 +664,10 @@
             role between Admin and Requester right from the dropdown next to their name. You
             can't change your own role or remove yourself, and the system won't let you
             demote the last remaining admin.</p>
+          <p>Forgotten a password? Click <b>🔑 Reset</b> next to their name — this generates a
+            temporary password, emails it to them if they have an address on file (or shows
+            it to you to share manually if not), and forces them to set their own new
+            password on next login.</p>
         </div>
         <div class="settings-group" id="admin-notify">
           <h3>Download-ready notifications</h3>
@@ -653,6 +684,12 @@
             separately on your phone, tablet, or any browser you want alerted, and off again
             the same way. Uses the standard Web Push API directly, no third-party push service
             involved, and requires the site be served over HTTPS.</p>
+        </div>
+        <div class="settings-group" id="admin-activity">
+          <h3>Activity log</h3>
+          <p>Settings → Configuration → Activity Log shows the most recent logins (username,
+            time, and IP address), newest first — useful for spotting an account being used
+            somewhere unexpected.</p>
         </div>
         <div class="settings-group" id="admin-report">
           <h3>⚠ Report button</h3>
@@ -1083,6 +1120,51 @@ function syncRootFoldersFromDom() {
     };
   });
 }
+const DEFAULT_ACCENT = '#4fc3f7';
+const ACCENT_PRESETS = [
+  { name: 'Default', color: '#4fc3f7' },
+  { name: 'Indigo', color: '#6366f1' },
+  { name: 'Spring', color: '#66bb6a' },
+  { name: 'Summer', color: '#ffb300' },
+  { name: 'Autumn', color: '#e2703a' },
+  { name: 'Winter', color: '#4dd0e1' },
+  { name: 'Halloween', color: '#ff7518' },
+  { name: 'Christmas', color: '#e53935' },
+  { name: "Valentine's", color: '#ec407a' },
+];
+
+// Whatever the server rendered into --accent. A preview that never gets saved
+// is rolled back to this when Settings closes.
+let savedAccent = (getComputedStyle(document.documentElement)
+  .getPropertyValue('--accent') || DEFAULT_ACCENT).trim();
+
+function applyAccent(color) {
+  document.documentElement.style.setProperty('--accent', color);
+  document.documentElement.style.setProperty('--accent-dim',
+    `color-mix(in srgb, ${color} 78%, #000)`);
+}
+
+function previewAccent(color, fromText) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) return;
+  color = color.toLowerCase();
+  applyAccent(color);
+  const picker = document.getElementById('cfg_accent_color');
+  const hex = document.getElementById('cfg_accent_hex');
+  if (picker) picker.value = color;
+  if (hex && !fromText) hex.value = color;
+  document.querySelectorAll('.accent-swatch').forEach(s =>
+    s.classList.toggle('active', s.dataset.color === color));
+}
+
+function renderAccentPresets() {
+  const wrap = document.getElementById('accentPresets');
+  if (!wrap) return;
+  wrap.innerHTML = ACCENT_PRESETS.map(p =>
+    `<button type="button" class="accent-swatch" data-color="${p.color}" title="${p.name}"
+             style="background:${p.color}" onclick="previewAccent('${p.color}')"></button>`
+  ).join('');
+}
+
 
 async function openSettings() {
   const isAdmin = currentUser.role === 'admin';
@@ -1170,6 +1252,26 @@ async function openSettings() {
           <span class="test-result" id="pushStatus"></span>
           <button type="button" id="pushToggleBtn" onclick="togglePushNotifications()">Enable on this device</button>
         </div>
+      </div>
+      <div class="settings-group">
+        <h3>Theme</h3>
+        <div class="hint">Accent colour for buttons, links, and highlights. Changes preview
+          instantly — press Save to keep them.</div>
+        <div class="settings-field">
+          <label for="cfg_accent_color">Accent colour</label>
+          <div class="accent-row">
+            <input type="color" id="cfg_accent_color" oninput="previewAccent(this.value)">
+            <input type="text" id="cfg_accent_hex" class="accent-hex" spellcheck="false"
+                   oninput="previewAccent(this.value, true)">
+            <button type="button" onclick="previewAccent(DEFAULT_ACCENT)">Reset</button>
+          </div>
+        </div>
+        <div class="accent-presets" id="accentPresets"></div>
+      </div>
+      <div class="settings-group span-full">
+        <h3>Activity Log</h3>
+        <div class="hint">The most recent logins, newest first.</div>
+        <div id="loginLogRows" class="login-log"></div>
       </div>
       <div class="settings-group">
         <h3>Account</h3>
@@ -1267,10 +1369,32 @@ async function openSettings() {
     document.getElementById('cfg_smtp_password').value = cfg.smtp_password || '';
     document.getElementById('cfg_smtp_from').value = cfg.smtp_from || '';
     document.getElementById('cfg_smtp_use_tls').checked = cfg.smtp_use_tls !== false;
+    savedAccent = cfg.accent_color || DEFAULT_ACCENT;
+    renderAccentPresets();
+    previewAccent(savedAccent);
     renderRootFolderRows();
     loadUserList();
     populateProfileCheckboxes(cfg.allowed_radarr_profile_ids || [], cfg.allowed_sonarr_profile_ids || []);
     refreshPushButtonState();
+    loadLoginLog();
+  }
+}
+
+async function loadLoginLog() {
+  const el = document.getElementById('loginLogRows');
+  if (!el) return;
+  try {
+    const res = await fetch('/api/login-log');
+    const log = await res.json();
+    el.innerHTML = log.length ? log.map(l => `
+      <div class="login-log-row">
+        <span class="login-log-user">${l.username}</span>
+        <span class="login-log-time">${new Date(l.at).toLocaleString()}</span>
+        <span class="login-log-ip">${l.ip || ''}</span>
+      </div>
+    `).join('') : `<div class="hint" style="margin:0;">No logins recorded yet.</div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="hint" style="margin:0;">Could not load activity log.</div>`;
   }
 }
 
@@ -1281,6 +1405,7 @@ function switchSettingsTab(tab) {
 }
 
 function closeSettingsPage() {
+  applyAccent(savedAccent);
   document.getElementById('settingsPage').style.display = 'none';
   document.getElementById('mainContent').style.display = 'block';
 }
@@ -1366,6 +1491,7 @@ async function loadUserList() {
       <label style="width:auto;flex:1;">${u.username} ${u.email ? `<span class="hint" style="display:inline;">(${u.email})</span>` : ''}</label>
       <button type="button" onclick="renameUser('${u.username}')" style="background:transparent;color:var(--text);border:1px solid var(--border);" title="Rename username">✎ Rename</button>
       <button type="button" onclick="editUserEmail('${u.username}', '${(u.email || '').replace(/'/g, "\\'")}')" style="background:transparent;color:var(--text);border:1px solid var(--border);" title="Add or change email">✉ Email</button>
+      <button type="button" onclick="resetUserPassword('${u.username}')" style="background:transparent;color:var(--text);border:1px solid var(--border);" title="Reset this user's password">🔑 Reset</button>
       <select onchange="changeUserRole('${u.username}', this)" ${isSelf(u.username) ? 'disabled title="Cannot change your own role"' : ''}>
         <option value="requester" ${u.role === 'requester' ? 'selected' : ''}>Requester</option>
         <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
@@ -1407,6 +1533,21 @@ async function editUserEmail(username, currentEmail) {
     loadUserList();
   } else {
     alert(data.error || 'Could not update email');
+  }
+}
+
+async function resetUserPassword(username) {
+  if (!confirm(`Reset the password for "${username}"? They'll be given a temporary password and asked to set a new one on their next login.`)) return;
+  const res = await fetch(`/api/users/${encodeURIComponent(username)}/reset-password`, { method: 'POST' });
+  const data = await res.json();
+  if (res.ok) {
+    if (data.email_sent) {
+      alert(`Password reset. A temporary password was emailed to ${username}.`);
+    } else {
+      alert(`Password reset, but no email was sent${data.email_error ? ' (' + data.email_error + ')' : ' (no email on file)'}.\n\nTemporary password: ${data.temp_password}\n\nShare this with the user manually.`);
+    }
+  } else {
+    alert(data.error || 'Could not reset password');
   }
 }
 
@@ -1533,6 +1674,7 @@ async function saveSettings(silent) {
     allowed_radarr_profile_ids: Array.from(document.querySelectorAll('#radarrProfileChecks input:checked')).map(el => parseInt(el.value)),
     allowed_sonarr_profile_ids: Array.from(document.querySelectorAll('#sonarrProfileChecks input:checked')).map(el => parseInt(el.value)),
     root_folders: editingRootFolders.filter(rf => rf.label && rf.path),
+    accent_color: document.getElementById('cfg_accent_color').value,
   };
   const res = await fetch('/api/config', {
     method: 'POST',
@@ -1541,6 +1683,10 @@ async function saveSettings(silent) {
   });
   const data = await res.json();
   rootFoldersCache = data.root_folders || [];
+  if (data.accent_color) {
+    savedAccent = data.accent_color;
+    applyAccent(savedAccent);
+  }
   if (!silent) {
     const statusEl = document.getElementById('settingsStatus');
     statusEl.textContent = 'Saved!';

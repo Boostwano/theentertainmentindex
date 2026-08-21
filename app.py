@@ -35,6 +35,8 @@ DEFAULT_ROOT_FOLDERS = [
     {"id": "kids_tv", "label": "Kids Shows", "path": os.environ.get("ROOT_FOLDER_KIDS_TV", "/data/Kids_Shows"), "type": "tv"},
 ]
 
+DEFAULT_ACCENT_COLOR = "#4fc3f7"
+
 DEFAULT_CONFIG = {
     "tmdb_api_key": os.environ.get("TMDB_API_KEY", ""),
     "sonarr_url": os.environ.get("SONARR_URL", "http://sonarr:8989"),
@@ -58,14 +60,29 @@ DEFAULT_CONFIG = {
     "vapid_private_key": "",
     "vapid_public_key": "",
     "push_subscriptions": {},
+    "accent_color": os.environ.get("ACCENT_COLOR", DEFAULT_ACCENT_COLOR),
+    "login_log": [],
 }
 
 # Fields that must never be editable through the generic /api/config save path,
 # or returned to the browser in a config read.
 MANAGED_FIELDS = {
     "users", "requests", "registrations", "secret_key",
-    "vapid_private_key", "vapid_public_key", "push_subscriptions",
+    "vapid_private_key", "vapid_public_key", "push_subscriptions", "login_log",
 }
+
+MAX_LOGIN_LOG_ENTRIES = 500
+
+
+def record_login(cfg, username, ip):
+    log = cfg.get("login_log", [])
+    log.append({
+        "username": username,
+        "ip": ip,
+        "at": datetime.utcnow().isoformat() + "Z",
+    })
+    log = log[-MAX_LOGIN_LOG_ENTRIES:]
+    save_config({"login_log": log})
 
 # Fields only an admin should see (credentials); requesters get everything else.
 ADMIN_ONLY_CONFIG_FIELDS = {
@@ -209,6 +226,17 @@ def save_config(updates):
     return cfg
 
 
+ACCENT_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def clean_accent_color(value):
+    # Interpolated straight into a <style> block, so only ever let a literal
+    # 6-digit hex through — anything else could break out and inject CSS.
+    if isinstance(value, str) and ACCENT_COLOR_RE.match(value.strip()):
+        return value.strip().lower()
+    return DEFAULT_ACCENT_COLOR
+
+
 def root_folder_path(cfg, destination_id):
     for rf in cfg.get("root_folders", []):
         if rf["id"] == destination_id:
@@ -312,6 +340,7 @@ def login():
                 session["authenticated"] = True
                 session["username"] = username
                 session.permanent = True
+                record_login(cfg, username, ip)
                 return redirect(url_for("index"))
             record_failed_attempt(ip)
             error = "Invalid username or password."
@@ -591,6 +620,39 @@ def update_user_email(username):
     return jsonify({"ok": True})
 
 
+@app.route("/api/users/<username>/reset-password", methods=["POST"])
+@admin_required
+def reset_user_password(username):
+    cfg = load_config()
+    user = find_user(cfg, username)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    temp_password = secrets.token_urlsafe(9)
+    user["password_hash"] = generate_password_hash(temp_password)
+    user["must_change_password"] = True
+    save_config({"users": cfg["users"]})
+
+    email_sent, email_error = False, None
+    if user.get("email"):
+        email_sent, email_error = send_email(
+            cfg,
+            user["email"],
+            "Your TheEntertainmentIndex password was reset",
+            f"Username: {username}\nTemporary password: {temp_password}\n\n"
+            f"Log in and you'll be asked to set your own password before continuing.",
+        )
+    return jsonify({"ok": True, "temp_password": temp_password, "email_sent": email_sent, "email_error": email_error})
+
+
+@app.route("/api/login-log")
+@admin_required
+def login_log():
+    cfg = load_config()
+    log = cfg.get("login_log", [])
+    return jsonify(list(reversed(log))[:200])
+
+
 @app.route("/api/users/<username>", methods=["DELETE"])
 @admin_required
 def remove_user(username):
@@ -609,7 +671,10 @@ def remove_user(username):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    cfg = load_config()
+    return render_template(
+        "index.html", accent_color=clean_accent_color(cfg.get("accent_color"))
+    )
 
 
 @app.route("/sw.js")
@@ -638,6 +703,8 @@ def update_config():
     updates = request.get_json()
     allowed = set(DEFAULT_CONFIG.keys()) - MANAGED_FIELDS
     updates = {k: v for k, v in updates.items() if k in allowed}
+    if "accent_color" in updates:
+        updates["accent_color"] = clean_accent_color(updates["accent_color"])
     if "root_folders" in updates:
         for rf in updates["root_folders"]:
             if not rf.get("id"):

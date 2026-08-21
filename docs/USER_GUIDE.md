@@ -75,10 +75,17 @@ the date/time and page it happened on.
   notification toggle, a manual "Check Now" button for the download-ready check, and your own
   password change.
 - **Users tab** — add accounts (an email address is required, so notifications always have
-  somewhere to go), rename a username, add/change a user's email at any time, remove
-  accounts, or change a user's role between Admin and Requester. You can't change your own
-  role or remove yourself, and the last remaining admin can't be demoted.
+  somewhere to go), rename a username, add/change a user's email at any time, reset a
+  forgotten password (🔑 Reset — emails a temporary password if they have an address on
+  file, otherwise shows it to you to share manually), remove accounts, or change a user's
+  role between Admin and Requester. You can't change your own role or remove yourself, and
+  the last remaining admin can't be demoted.
 
 Anyone can open Settings to change their own password.
+
+## Activity log (admins)
+
+Settings → Configuration → Activity Log shows the most recent logins — username, time, and
+IP address, newest first — useful for spotting an account being used somewhere unexpected.
 
 [← Back to README](../README.md)

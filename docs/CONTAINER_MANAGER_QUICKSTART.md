@@ -5,7 +5,20 @@
 A beginner-friendly, step-by-step guide to installing TheEntertainmentIndex on a Synology
 NAS using Container Manager — no command line needed.
 
-## 1. Find the package
+## 1. Create a folder on your NAS first
+
+Before downloading anything, set up a place for the app to store its settings — do this via
+**File Station** (or **Control Panel → Shared Folder**):
+
+1. If you don't already have a shared folder for your Docker containers, create one called
+   `docker` (Control Panel → Shared Folder → Create).
+2. Inside `docker`, create a folder called `theentertainmentindex`.
+3. Inside *that*, create one more folder called `config`.
+
+You should end up with a path like `docker/theentertainmentindex/config`. You'll point the
+container at this folder in step 3 — having it ready first makes that step quicker.
+
+## 2. Find the package
 
 1. Open **Container Manager** on your Synology NAS.
 2. Click **Registry** in the left sidebar.
@@ -13,7 +26,7 @@ NAS using Container Manager — no command line needed.
 4. Click on **boostwano/theentertainmentindex**, then click **Download**.
 5. When asked which tag to download, choose **latest**.
 
-## 2. Create the container
+## 3. Create the container
 
 1. Click **Container** in the left sidebar, then click **Create**.
 2. Choose the `boostwano/theentertainmentindex:latest` image you just downloaded.
@@ -21,25 +34,23 @@ NAS using Container Manager — no command line needed.
 4. On the next screen:
    - **Port Settings**: type a port number you want to use, e.g. `19792`, into the empty
      "Local Port" box. Leave the container port as `5000`.
-   - **Volume Settings**: click **Add Folder**. Pick (or create) a shared folder for your
-     Docker containers — if you don't have one yet, click **Create Folder** right there and
-     make one called `docker`. Inside it, create a folder called `theentertainmentindex`,
-     and inside *that*, create a folder called `config`. Select the `config` folder.
+   - **Volume Settings**: click **Add Folder**, then browse to the `config` folder you
+     created in step 1 and select it.
    - Back on the main screen, in the box next to the folder you just picked, type `/config`
      exactly (this tells the app where to save its settings).
 5. Click **Next**, then **Next** again until you reach the **Summary** screen.
 6. Make sure **"Run this container after the wizard is finished"** is checked, then click
    **Done**.
 
-## 3. Open the app and create your account
+## 4. Open the app and create your account
 
 1. On a computer or phone connected to your home network, open a web browser and go to:
-   `http://<your-nas-ip>:19792` (use the port you chose in step 2).
+   `http://<your-nas-ip>:19792` (use the port you chose in step 3).
 2. You'll see a **"Create your admin account"** screen. Choose any username and password —
    this account is just for you as the admin.
 3. You're now logged in. Click the **⚙ Settings** button at the top.
 
-## 4. Get your TMDB API key
+## 5. Get your TMDB API key
 
 TMDB is the free movie/TV database this app searches. You need your own free key:
 
@@ -50,7 +61,7 @@ TMDB is the free movie/TV database this app searches. You need your own free key
 5. Back in TheEntertainmentIndex Settings, paste it into the **TMDB → API Key** box, then
    click **Test** to confirm it works.
 
-## 5. Connect Sonarr
+## 6. Connect Sonarr
 
 1. Open your **Sonarr** web interface in another browser tab.
 2. Go to **Settings → General**.
@@ -63,7 +74,7 @@ TMDB is the free movie/TV database this app searches. You need your own free key
    - Paste the API key into **API Key**
    - Click **Test** to confirm it connects
 
-## 6. Connect Radarr
+## 7. Connect Radarr
 
 Same idea as Sonarr:
 
@@ -73,7 +84,7 @@ Same idea as Sonarr:
 3. Back in TheEntertainmentIndex Settings, under **Radarr**, paste the URL and API key, then
    click **Test**.
 
-## 7. Set up your root folders
+## 8. Set up your root folders
 
 Root folders tell the app which library each title should be added to (e.g. Movies, Kids
 Movies, TV).
@@ -87,7 +98,7 @@ Movies, TV).
    somewhere else.
 3. Tag each one as **Movie** or **TV**.
 
-## 8. Click Save — you're done
+## 9. Click Save — you're done
 
 Click **Save** at the bottom of Settings. Head back to the main search page and try searching
 for an actor or title — if a title shows a green **In Library** badge or you can successfully

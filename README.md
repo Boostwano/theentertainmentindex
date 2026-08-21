@@ -61,6 +61,8 @@ notifications, and Settings reference.
 - Installable as a PWA — "Add to Home Screen" on mobile gives a full-screen, app-like icon
 - Built-in error-report button lets any user describe a problem (with optional screenshots)
   and emails it straight to the admin, with the date, time, and page it happened on
+- Admin activity log of recent logins (username, time, IP), and a one-click password reset
+  for any user who forgets theirs
 
 ## Support this project
 
