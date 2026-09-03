@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drama Finder — TheEntertainmentIndex</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#10131a">
+<style>
+  :root {
+    --bg: #10131a;
+    --panel: #1a1e27;
+    --panel-alt: #212733;
+    --border: #2a3040;
+    --accent: {{ accent_color }};
+    --accent-dim: color-mix(in srgb, {{ accent_color }} 78%, #000);
+    --text: #e8eaed;
+    --text-dim: #9aa3b2;
+    --ok: #7fd97f;
+    --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg, #0d0f14, var(--bg) 200px);
+    color: var(--text); margin: 0; padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  a { color: var(--accent); }
+  input, select, button, textarea {
+    padding: 10px 14px; font-size: 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    font-family: inherit;
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  button {
+    background: var(--accent); color: #08131a; border: none; cursor: pointer;
+    font-weight: 700; transition: transform .08s ease, opacity .15s ease;
+  }
+  button:hover { opacity: .9; }
+  button:active { transform: scale(.97); }
+  button.ghost {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    font-weight: 600;
+  }
+  button.danger { background: #3a1f24; color: #ff9d9d; border: 1px solid #5a2a30; }
+
+  #topBar {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  #topBar .spacer { flex: 1; }
+  #topBar a, #topBar button {
+    height: 38px; border-radius: 19px; background: var(--panel);
+    border: 1px solid var(--border); font-size: 14px; padding: 0 14px;
+    font-weight: 600; color: var(--text); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  header { text-align: center; margin-bottom: 22px; }
+  header h1 { font-size: 1.55rem; margin: 0 0 6px; }
+  header p { color: var(--text-dim); margin: 0; font-size: 14px; line-height: 1.5; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin-bottom: 18px;
+  }
+  .find-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .find-row input { flex: 1; min-width: 240px; }
+  .hint { color: var(--text-dim); font-size: 12.5px; margin-top: 10px; line-height: 1.5; }
+
+  .warn {
+    background: #2a2410; border: 1px solid #4a3d10; color: #ffd76a;
+    border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px;
+    line-height: 1.45;
+  }
+  .err { color: var(--err); font-size: 14px; }
+
+  .source { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .source img {
+    width: 92px; height: 122px; object-fit: cover; border-radius: 8px;
+    background: var(--panel-alt); flex-shrink: 0;
+  }
+  .source .meta { flex: 1; min-width: 220px; }
+  .source .caption { color: var(--text-dim); font-size: 13px; line-height: 1.45; margin: 6px 0 0; }
+  .title-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .title-row input { flex: 1; min-width: 200px; font-size: 16px; font-weight: 700; }
+  .tag {
+    display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 11px;
+    background: var(--panel-alt); border: 1px solid var(--border); color: var(--text-dim);
+  }
+  .tag.guess { color: #ffd76a; border-color: #4a3d10; background: #2a2410; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px; margin-top: 14px;
+  }
+  .ep {
+    border: 1px solid var(--border); border-radius: 9px; background: var(--panel-alt);
+    padding: 8px 6px; text-align: center; font-size: 13px; cursor: pointer;
+    position: relative; overflow: hidden; text-decoration: none; color: var(--text);
+    display: block;
+  }
+  .ep .n { font-weight: 700; font-size: 14px; }
+  .ep .sub { font-size: 10.5px; color: var(--text-dim); margin-top: 2px; }
+  .ep.found { border-color: var(--accent-dim); }
+  .ep.found .sub { color: var(--accent); }
+  .ep.current { outline: 2px solid var(--accent); }
+  .ep.watched { opacity: .55; }
+  .ep.watched .n::after { content: " ✓"; color: var(--ok); }
+  .ep.missing { border-style: dashed; color: var(--text-dim); }
+  .ep .wbox {
+    position: absolute; top: 3px; right: 4px; font-size: 12px; line-height: 1;
+    color: var(--text-dim); background: rgba(0,0,0,.35); border-radius: 4px; padding: 2px 3px;
+  }
+
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .links a {
+    font-size: 12px; padding: 6px 11px; border-radius: 14px; text-decoration: none;
+    background: var(--panel-alt); border: 1px solid var(--border); color: var(--text);
+  }
+  .links a:hover { border-color: var(--accent-dim); }
+  h3 { font-size: 15px; margin: 18px 0 4px; }
+  h3:first-child { margin-top: 0; }
+  .sub-note { color: var(--text-dim); font-size: 12.5px; margin: 4px 0 0; line-height: 1.5; }
+
+  .lib-item { border-top: 1px solid var(--border); padding: 14px 0; }
+  .lib-item:first-of-type { border-top: none; }
+  .lib-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .lib-head .t { font-weight: 700; font-size: 15px; flex: 1; min-width: 160px; }
+  .bar { height: 6px; background: var(--panel-alt); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .lib-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lib-actions button { padding: 6px 11px; font-size: 12px; border-radius: 14px; }
+  .continue {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    background: var(--accent); color: #08131a; font-weight: 700; font-size: 12px;
+    padding: 6px 12px; border-radius: 14px;
+  }
+  .modal-back {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
+    align-items: center; justify-content: center; padding: 20px; z-index: 50;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; max-width: 460px; width: 100%;
+  }
+  .modal h3 { margin-top: 0; }
+  .modal .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  .modal input { width: 100%; }
+  #status { font-size: 13px; color: var(--text-dim); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="topBar">
+    <a href="/">← Search</a>
+    <div class="spacer"></div>
+    <a href="/logout">⎋ Logout</a>
+  </div>
+
+  <header>
+    <h1>🎬 Mini-Drama Finder</h1>
+    <p>Paste the link to any TikTok clip and get the rest of the series — every episode
+       it can find, laid out in order, with the gaps flagged and one-tap searches for them.</p>
+  </header>
+
+  <div class="card">
+    <div class="find-row">
+      <input id="urlInput" placeholder="https://www.tiktok.com/@creator/video/123... or vt.tiktok.com/..."
+             autocomplete="off" onkeydown="if(event.key==='Enter') resolve()">
+      <button onclick="resolve()" id="findBtn">Find the rest</button>
+    </div>
+    <div class="hint">On TikTok tap <b>Share → Copy link</b>, then paste it here. Short
+      <b>vt.tiktok.com</b> links work too.</div>
+    <div id="status"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="card">
+    <h3>📚 My series <span class="tag" id="libCount"></span></h3>
+    <p class="sub-note">Series you're tracking, with your place saved. Tap an episode tile to
+      watch it; tap the ✓ corner to mark it watched.</p>
+    <div id="library"></div>
+  </div>
+</div>
+
+<div class="modal-back" id="modalBack" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p class="sub-note" id="modalNote"></p>
+    <input id="modalInput" onkeydown="if(event.key==='Enter') confirmModal()">
+    <div class="row">
+      <button class="ghost" onclick="closeModal()">Cancel</button>
+      <button onclick="confirmModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let current = null;      // last resolve() result
+let library = [];
+let expanded = {};       // series id -> bool
+let modalHandler = null;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function google(q) { return 'https://www.google.com/search?q=' + encodeURIComponent(q); }
+
+function episodeLinks(title, author, n) {
+  const label = title ? title + ' ep ' + n : 'ep ' + n;
+  return [
+    { label: 'TikTok', url: 'https://www.tiktok.com/search?q=' + encodeURIComponent(label) },
+    { label: 'Google', url: google(author && title
+        ? 'site:tiktok.com/@' + author + ' "' + title + '" ' + n
+        : 'site:tiktok.com ' + label) },
+    { label: 'YouTube', url: 'https://www.youtube.com/results?search_query='
+        + encodeURIComponent(title ? title + ' episode ' + n : label) },
+  ];
+}
+function seriesLinks(title) {
+  if (!title) return [];
+  return [
+    { label: 'All episodes (Google)', url: google('"' + title + '" short drama all episodes') },
+    { label: 'TikTok playlists', url: 'https://www.tiktok.com/search?q=' + encodeURIComponent(title + ' playlist') },
+    { label: 'YouTube', url: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(title + ' full episodes') },
+    { label: 'ReelShort', url: google('"' + title + '" ReelShort') },
+    { label: 'DramaBox', url: google('"' + title + '" DramaBox') },
+    { label: 'GoodShort', url: google('"' + title + '" GoodShort') },
+    { label: 'ShortMax', url: google('"' + title + '" ShortMax') },
+  ];
+}
+function linkRow(links) {
+  return '<div class="links">' + links.map(l =>
+    '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>'
+  ).join('') + '</div>';
+}
+
+async function api(url, options) {
+  const res = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* empty body */ }
+  if (!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+  return data;
+}
+
+async function resolve() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) return;
+  const btn = document.getElementById('findBtn');
+  btn.disabled = true;
+  document.getElementById('status').textContent = 'Looking up the clip and hunting for its other episodes…';
+  document.getElementById('result').innerHTML = '';
+  try {
+    current = await api('/api/drama/resolve', { method: 'POST', body: JSON.stringify({ url }) });
+    document.getElementById('status').textContent = '';
+    renderResult();
+  } catch (e) {
+    document.getElementById('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function currentTitle() {
+  const input = document.getElementById('seriesTitle');
+  return input ? input.value.trim() : (current ? current.series.title : '');
+}
+
+function renderResult() {
+  if (!current) return;
+  const s = current.series, src = current.source;
+  const found = {};
+  current.episodes.forEach(e => { found[e.number] = e; });
+  const total = s.total || current.episodes.length || (src.episode || 1);
+
+  let html = '<div class="card">';
+  (current.warnings || []).forEach(w => { html += '<div class="warn">' + esc(w) + '</div>'; });
+
+  html += '<div class="source">';
+  if (src.thumbnail) html += '<img src="' + esc(src.thumbnail) + '" alt="" referrerpolicy="no-referrer">';
+  html += '<div class="meta">' +
+    '<div class="title-row">' +
+      '<input id="seriesTitle" value="' + esc(s.title) + '" oninput="renderGaps()">' +
+      (s.title_guessed ? '<span class="tag guess">guessed name — fix it if it\'s wrong</span>'
+                       : '<span class="tag">from the creator\'s playlist</span>') +
+    '</div>' +
+    '<div class="sub-note" style="margin-top:6px;">' +
+      'by <a href="' + esc(src.author_url) + '" target="_blank" rel="noopener">@' + esc(src.author) + '</a>' +
+      (src.episode ? ' · you watched <b>episode ' + src.episode + '</b>' : ' · no episode number in the caption') +
+      (s.total_known ? ' · ' + total + ' episodes total' : '') +
+    '</div>' +
+    (src.caption ? '<p class="caption">' + esc(src.caption) + '</p>' : '') +
+    (s.playlist_url ? '<div class="links"><a href="' + esc(s.playlist_url) + '" target="_blank" rel="noopener">▶ Open the TikTok playlist</a></div>' : '') +
+  '</div></div>';
+
+  html += '<h3>Episodes <span class="tag">' + current.episodes.length + ' found'
+       + (total ? ' of ' + total : '') + '</span></h3>';
+  html += '<div class="grid">';
+  for (let n = 1; n <= total; n++) {
+    const ep = found[n];
+    if (ep && ep.url) {
+      html += '<a class="ep found' + (ep.is_current ? ' current' : '') + '" target="_blank" rel="noopener" href="'
+           + esc(ep.url) + '"><div class="n">' + n + '</div><div class="sub">'
+           + (ep.is_current ? 'this one' : (ep.assumed ? 'in playlist' : 'watch')) + '</div></a>';
+    } else {
+      html += '<div class="ep missing" onclick="showGap(' + n + ')"><div class="n">' + n
+           + '</div><div class="sub">search</div></div>';
+    }
+  }
+  html += '</div>';
+  html += '<div id="gapBox"></div>';
+
+  html += '<h3>Can\'t find them one by one?</h3>'
+       + '<p class="sub-note">Clips like this are usually cut from a short-drama app — these '
+       + 'searches go straight at the complete series.</p>'
+       + '<div id="seriesLinkBox">' + linkRow(seriesLinks(s.title)) + '</div>';
+
+  html += '<div class="lib-actions" style="margin-top:18px;">'
+       + '<button onclick="saveSeries()">'
+       + (current.tracked_id ? '＋ Update my tracked copy' : '★ Track this series')
+       + '</button></div>';
+  html += '</div>';
+  document.getElementById('result').innerHTML = html;
+}
+
+function renderGaps() {
+  const box = document.getElementById('seriesLinkBox');
+  if (box) box.innerHTML = linkRow(seriesLinks(currentTitle()));
+  const gap = document.getElementById('gapBox');
+  if (gap && gap.dataset.n) showGap(parseInt(gap.dataset.n, 10));
+}
+
+function showGap(n) {
+  const box = document.getElementById('gapBox');
+  box.dataset.n = n;
+  box.innerHTML = '<div class="card" style="margin:14px 0 0; background:var(--panel-alt);">'
+    + '<b>Episode ' + n + '</b> wasn\'t in anything TikTok gave us. Try these:'
+    + linkRow(episodeLinks(currentTitle(), current.source.author, n))
+    + '</div>';
+}
+
+async function saveSeries() {
+  if (!current) return;
+  const payload = {
+    series: Object.assign({}, current.series, { title: currentTitle() }),
+    source: current.source,
+    episodes: current.episodes,
+  };
+  try {
+    await api('/api/drama/library', { method: 'POST', body: JSON.stringify(payload) });
+    await loadLibrary();
+    document.getElementById('status').textContent = 'Saved to your series list below.';
+  } catch (e) {
+    document.getElementById('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  }
+}
+
+async function loadLibrary() {
+  library = await api('/api/drama/library');
+  renderLibrary();
+}
+
+function renderLibrary() {
+  document.getElementById('libCount').textContent = library.length
+    ? library.length + ' tracked' : 'nothing tracked yet';
+  if (!library.length) {
+    document.getElementById('library').innerHTML =
+      '<p class="sub-note">Nothing yet. Find a series above and hit <b>★ Track this series</b> '
+      + 'to keep your place in it.</p>';
+    return;
+  }
+  document.getElementById('library').innerHTML = library.map(s => {
+    const total = s.total || s.found_count || 0;
+    const pct = total ? Math.round((s.watched_count / total) * 100) : 0;
+    const byNumber = {};
+    s.episodes.forEach(e => { byNumber[e.number] = e; });
+    let html = '<div class="lib-item">'
+      + '<div class="lib-head">'
+        + '<div class="t">' + esc(s.title) + '</div>'
+        + '<div class="lib-actions">'
+          + (s.next_up && s.next_up.url
+              ? '<a class="continue" href="' + esc(s.next_up.url) + '" target="_blank" rel="noopener">▶ Continue: ep '
+                + s.next_up.number + '</a>' : '')
+          + '<button class="ghost" onclick="toggleExpand(\'' + s.id + '\')">'
+            + (expanded[s.id] ? 'Hide episodes' : 'Episodes') + '</button>'
+          + '<button class="ghost" onclick="refreshSeries(\'' + s.id + '\')">↻ Re-scan</button>'
+          + '<button class="ghost" onclick="editTotal(\'' + s.id + '\')"># Episodes</button>'
+          + '<button class="danger" onclick="removeSeries(\'' + s.id + '\')">Remove</button>'
+        + '</div>'
+      + '</div>'
+      + '<div class="sub-note">' + s.watched_count + ' watched · ' + s.found_count + ' links saved'
+        + (s.total ? ' · ' + s.total + ' episodes' : '')
+        + (s.author ? ' · @' + esc(s.author) : '') + '</div>'
+      + '<div class="bar"><div style="width:' + pct + '%"></div></div>';
+
+    if (expanded[s.id]) {
+      html += '<div class="grid">';
+      for (let n = 1; n <= (total || 0); n++) {
+        const ep = byNumber[n];
+        const watched = ep && ep.watched;
+        const cls = 'ep ' + (ep && ep.url ? 'found' : 'missing') + (watched ? ' watched' : '');
+        const inner = '<div class="n">' + n + '</div><div class="sub">'
+          + (ep && ep.url ? 'watch' : 'add link') + '</div>'
+          + '<div class="wbox" onclick="event.preventDefault();event.stopPropagation();markWatched(\''
+          + s.id + '\',' + n + ',' + (watched ? 'false' : 'true') + ')">' + (watched ? '✓' : '○') + '</div>';
+        html += (ep && ep.url)
+          ? '<a class="' + cls + '" href="' + esc(ep.url) + '" target="_blank" rel="noopener" '
+            + 'onclick="markWatched(\'' + s.id + '\',' + n + ',true)">' + inner + '</a>'
+          : '<div class="' + cls + '" onclick="addLink(\'' + s.id + '\',' + n + ')">' + inner + '</div>';
+      }
+      html += '</div>';
+      if (s.missing.length) {
+        html += '<p class="sub-note" style="margin-top:10px;">Still missing: '
+          + s.missing.slice(0, 40).join(', ') + '. '
+          + '<a href="' + esc(google('"' + s.title + '" short drama all episodes')) + '" target="_blank" rel="noopener">Search for the full series</a></p>';
+      }
+    }
+    return html + '</div>';
+  }).join('');
+}
+
+function toggleExpand(id) { expanded[id] = !expanded[id]; renderLibrary(); }
+
+async function markWatched(id, number, watched) {
+  const updated = await api('/api/drama/library/' + id + '/episode',
+    { method: 'POST', body: JSON.stringify({ number, watched }) });
+  library = library.map(s => (s.id === id ? updated : s));
+  renderLibrary();
+}
+
+function addLink(id, number) {
+  const series = library.find(s => s.id === id);
+  openModal('Episode ' + number,
+    'Paste the TikTok link for episode ' + number + ' — or search for it first: '
+      + episodeLinks(series.title, series.author, number)
+          .map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join(' · '),
+    '', async value => {
+      const updated = await api('/api/drama/library/' + id + '/episode',
+        { method: 'POST', body: JSON.stringify({ number, url: value }) });
+      library = library.map(s => (s.id === id ? updated : s));
+      renderLibrary();
+    });
+}
+
+function editTotal(id) {
+  const series = library.find(s => s.id === id);
+  openModal('How many episodes?',
+    'Set the total so the finder knows which ones are still missing.',
+    series.total || '', async value => {
+      const updated = await api('/api/drama/library/' + id + '/total',
+        { method: 'POST', body: JSON.stringify({ total: parseInt(value, 10) }) });
+      library = library.map(s => (s.id === id ? updated : s));
+      renderLibrary();
+    });
+}
+
+async function refreshSeries(id) {
+  try {
+    const updated = await api('/api/drama/library/' + id + '/refresh', { method: 'POST' });
+    library = library.map(s => (s.id === id ? updated : s));
+    renderLibrary();
+    document.getElementById('status').textContent = updated.added
+      ? 'Re-scan found ' + updated.added + ' more episode(s).'
+      : 'Re-scan finished — nothing new turned up this time.';
+  } catch (e) {
+    document.getElementById('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  }
+}
+
+async function removeSeries(id) {
+  const series = library.find(s => s.id === id);
+  if (!confirm('Stop tracking "' + series.title + '"?')) return;
+  await api('/api/drama/library/' + id, { method: 'DELETE' });
+  await loadLibrary();
+}
+
+function openModal(title, note, value, handler) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalNote').innerHTML = note;
+  document.getElementById('modalInput').value = value;
+  document.getElementById('modalBack').style.display = 'flex';
+  document.getElementById('modalInput').focus();
+  modalHandler = handler;
+}
+function closeModal() {
+  document.getElementById('modalBack').style.display = 'none';
+  modalHandler = null;
+}
+async function confirmModal() {
+  const value = document.getElementById('modalInput').value.trim();
+  const handler = modalHandler;
+  closeModal();
+  if (handler && value) {
+    try { await handler(value); }
+    catch (e) { document.getElementById('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+  }
+}
+
+loadLibrary();
+</script>
+</body>
+</html>
