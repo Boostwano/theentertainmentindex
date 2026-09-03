@@ -68,61 +68,12 @@ Any logged-in user can click **⚠ Report** in the top bar to describe an issue,
 attaching up to 3 screenshots. It emails the admin with the description, the screenshots, and
 the date/time and page it happened on.
 
-## Drama Finder — finding the rest of a TikTok mini-drama
-
-Ever watched one clip of a mini-drama on TikTok and then never found the other episodes?
-Click **🎬 Drama** in the top bar, paste the clip's link, and hit **Find the rest**.
-
-1. On TikTok, tap **Share → Copy link** on the clip. Short `vt.tiktok.com` links work too.
-2. Paste it in and press **Find the rest**.
-3. You get the series name, which episode you just watched, and a numbered grid of every
-   episode. Solid tiles are episodes it found a link for — tap one to watch it. Dashed
-   tiles are gaps; tap one for ready-made TikTok, Google and YouTube searches for exactly
-   that episode.
-
-### How it finds them
-
-Most mini-dramas are posted as a **TikTok playlist**, so the finder pulls the playlist the
-clip belongs to and lists every episode in it. When there's no playlist, it matches the
-other clips on the creator's profile by caption instead ("Married To My Enemy EP 4" and
-"… EP 5" are the same series, episodes 4 and 5).
-
-TikTok gives no guarantee here — it sometimes answers with a bot check instead of the
-page, in which case you'll see a yellow notice and fewer auto-found episodes. The search
-links are always there regardless, so the page is still useful when that happens. An admin
-can cut down on bot checks by pasting a TikTok cookie in Settings → Drama Finder.
-
-The series name is a guess pulled out of the caption unless it came from a playlist name.
-If it guessed wrong, just type over it — every search link below updates as you type.
-
-### Tracking a series
-
-Hit **★ Track this series** and it's saved under **My series** at the bottom of the page,
-with your place kept:
-
-- **▶ Continue: ep N** jumps straight to the first episode you haven't watched.
-- **Episodes** opens the grid; tap the ○ in a tile's corner to mark it watched (opening an
-  episode marks it watched automatically), or tap a dashed tile to paste in a link you
-  found yourself.
-- **↻ Re-scan** checks TikTok again for episodes that have been posted since — your watched
-  marks and hand-pasted links are kept.
-- **# Episodes** sets how many episodes the series has, when the finder couldn't tell.
-
-Each account has its own series list — what you're watching isn't visible to anyone else.
-
-### When the clips just aren't on TikTok
-
-Mini-drama clips are usually cut from a paid short-drama app, and the uploader often only
-posts the first few episodes as bait. The **Can't find them one by one?** row searches for
-the complete series — including on ReelShort, DramaBox, GoodShort and ShortMax, where these
-series normally come from.
-
 ## Settings (admins only)
 
 - **Configuration tab** — TMDB/Sonarr/Radarr connection details, which quality profiles
   requesters may pick from, root folders (tag each as Movie or TV), SMTP settings, the push
-  notification toggle, an optional TikTok cookie for the Drama Finder, a manual "Check Now"
-  button for the download-ready check, and your own password change.
+  notification toggle, a manual "Check Now" button for the download-ready check, and your own
+  password change.
 - **Users tab** — add accounts (an email address is required, so notifications always have
   somewhere to go), rename a username, add/change a user's email at any time, reset a
   forgotten password (🔑 Reset — emails a temporary password if they have an address on

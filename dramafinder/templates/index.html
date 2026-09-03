@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drama Finder — TheEntertainmentIndex</title>
-<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
-<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="manifest" href="/static/manifest.json">
+<title>Drama Finder</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drama Finder">
 <meta name="theme-color" content="#10131a">
 <style>
   :root {
@@ -139,6 +140,16 @@
     background: var(--accent); color: #08131a; font-weight: 700; font-size: 12px;
     padding: 6px 12px; border-radius: 14px;
   }
+  .modal h4 { margin: 16px 0 4px; font-size: 14px; }
+  .modal h4:first-of-type { margin-top: 0; }
+  .modal code { background: var(--panel-alt); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .accent-row { display: flex; gap: 8px; align-items: center; }
+  .accent-row input[type=color] {
+    width: 52px; height: 38px; padding: 2px; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--panel-alt);
+  }
+  #who { font-weight: 700; font-size: 14px; color: var(--text-dim); }
+  #topBar button { cursor: pointer; }
   .modal-back {
     position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
     align-items: center; justify-content: center; padding: 20px; z-index: 50;
@@ -156,13 +167,15 @@
 <body>
 <div class="wrap">
   <div id="topBar">
-    <a href="/">← Search</a>
+    <div id="who">{{ username }}</div>
     <div class="spacer"></div>
+    <button id="installBtn" onclick="installApp()" style="display:none;">📲 Install</button>
+    <button onclick="openSettings()">⚙ Settings</button>
     <a href="/logout">⎋ Logout</a>
   </div>
 
   <header>
-    <h1>🎬 Mini-Drama Finder</h1>
+    <h1>🎬 Drama Finder</h1>
     <p>Paste the link to any TikTok clip and get the rest of the series — every episode
        it can find, laid out in order, with the gaps flagged and one-tap searches for them.</p>
   </header>
@@ -185,6 +198,44 @@
     <p class="sub-note">Series you're tracking, with your place saved. Tap an episode tile to
       watch it; tap the ✓ corner to mark it watched.</p>
     <div id="library"></div>
+  </div>
+</div>
+
+<div class="modal-back" id="settingsBack" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <h3>⚙ Settings</h3>
+
+    <h4>TikTok cookie <span class="tag" id="cookieState"></span></h4>
+    <p class="sub-note">Optional. TikTok sometimes answers with a bot check instead of the
+      page, and then the finder can only work from the caption. Pasting the
+      <code>Cookie</code> header from a logged-in TikTok tab (DevTools → Network → click any
+      tiktok.com request → Request Headers → Cookie) makes that much less likely. It's stored
+      in your config file and never sent anywhere but TikTok.</p>
+    <input id="cookieInput" type="password" placeholder="sessionid=…; tt_csrf_token=…" autocomplete="off">
+    <div class="row">
+      <button class="ghost" onclick="saveCookie('')">Clear</button>
+      <button onclick="saveCookie()">Save cookie</button>
+    </div>
+
+    <h4>Accent colour</h4>
+    <div class="accent-row">
+      <input type="color" id="accentInput" oninput="previewAccent(this.value)">
+      <button class="ghost" onclick="previewAccent('#ff5c8a')">Reset</button>
+      <button onclick="saveAccent()">Save colour</button>
+    </div>
+
+    <div id="pwSection">
+      <h4>Change password</h4>
+      <input id="pwCurrent" type="password" placeholder="Current password" autocomplete="current-password">
+      <input id="pwNew" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"
+             style="margin-top:8px;">
+      <div class="row">
+        <button onclick="changePassword()">Change password</button>
+      </div>
+    </div>
+
+    <p class="sub-note" id="settingsStatus" style="margin-top:12px;"></p>
+    <div class="row"><button class="ghost" onclick="closeSettings()">Close</button></div>
   </div>
 </div>
 
@@ -257,7 +308,7 @@ async function resolve() {
   document.getElementById('status').textContent = 'Looking up the clip and hunting for its other episodes…';
   document.getElementById('result').innerHTML = '';
   try {
-    current = await api('/api/drama/resolve', { method: 'POST', body: JSON.stringify({ url }) });
+    current = await api('/api/resolve', { method: 'POST', body: JSON.stringify({ url }) });
     document.getElementById('status').textContent = '';
     renderResult();
   } catch (e) {
@@ -353,7 +404,7 @@ async function saveSeries() {
     episodes: current.episodes,
   };
   try {
-    await api('/api/drama/library', { method: 'POST', body: JSON.stringify(payload) });
+    await api('/api/library', { method: 'POST', body: JSON.stringify(payload) });
     await loadLibrary();
     document.getElementById('status').textContent = 'Saved to your series list below.';
   } catch (e) {
@@ -362,7 +413,7 @@ async function saveSeries() {
 }
 
 async function loadLibrary() {
-  library = await api('/api/drama/library');
+  library = await api('/api/library');
   renderLibrary();
 }
 
@@ -428,7 +479,7 @@ function renderLibrary() {
 function toggleExpand(id) { expanded[id] = !expanded[id]; renderLibrary(); }
 
 async function markWatched(id, number, watched) {
-  const updated = await api('/api/drama/library/' + id + '/episode',
+  const updated = await api('/api/library/' + id + '/episode',
     { method: 'POST', body: JSON.stringify({ number, watched }) });
   library = library.map(s => (s.id === id ? updated : s));
   renderLibrary();
@@ -441,7 +492,7 @@ function addLink(id, number) {
       + episodeLinks(series.title, series.author, number)
           .map(l => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join(' · '),
     '', async value => {
-      const updated = await api('/api/drama/library/' + id + '/episode',
+      const updated = await api('/api/library/' + id + '/episode',
         { method: 'POST', body: JSON.stringify({ number, url: value }) });
       library = library.map(s => (s.id === id ? updated : s));
       renderLibrary();
@@ -453,7 +504,7 @@ function editTotal(id) {
   openModal('How many episodes?',
     'Set the total so the finder knows which ones are still missing.',
     series.total || '', async value => {
-      const updated = await api('/api/drama/library/' + id + '/total',
+      const updated = await api('/api/library/' + id + '/total',
         { method: 'POST', body: JSON.stringify({ total: parseInt(value, 10) }) });
       library = library.map(s => (s.id === id ? updated : s));
       renderLibrary();
@@ -462,7 +513,7 @@ function editTotal(id) {
 
 async function refreshSeries(id) {
   try {
-    const updated = await api('/api/drama/library/' + id + '/refresh', { method: 'POST' });
+    const updated = await api('/api/library/' + id + '/refresh', { method: 'POST' });
     library = library.map(s => (s.id === id ? updated : s));
     renderLibrary();
     document.getElementById('status').textContent = updated.added
@@ -476,7 +527,7 @@ async function refreshSeries(id) {
 async function removeSeries(id) {
   const series = library.find(s => s.id === id);
   if (!confirm('Stop tracking "' + series.title + '"?')) return;
-  await api('/api/drama/library/' + id, { method: 'DELETE' });
+  await api('/api/library/' + id, { method: 'DELETE' });
   await loadLibrary();
 }
 
@@ -500,6 +551,83 @@ async function confirmModal() {
     try { await handler(value); }
     catch (e) { document.getElementById('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
   }
+}
+
+// --- settings -------------------------------------------------------------
+const ENV_LOGIN = {{ 'true' if env_login else 'false' }};
+
+function openSettings() {
+  document.getElementById('settingsBack').style.display = 'flex';
+  document.getElementById('settingsStatus').textContent = '';
+  document.getElementById('pwSection').style.display = ENV_LOGIN ? 'none' : '';
+  loadSettings();
+}
+function closeSettings() { document.getElementById('settingsBack').style.display = 'none'; }
+
+async function loadSettings() {
+  const cfg = await api('/api/settings');
+  document.getElementById('cookieState').textContent = cfg.cookie_from_env
+    ? 'set by TIKTOK_COOKIE' : (cfg.cookie_set ? 'saved' : 'not set');
+  document.getElementById('accentInput').value = cfg.accent_color;
+}
+
+function settingsStatus(text, isError) {
+  const el = document.getElementById('settingsStatus');
+  el.innerHTML = isError ? '<span class="err">' + esc(text) + '</span>' : esc(text);
+}
+
+async function saveCookie(value) {
+  const input = document.getElementById('cookieInput');
+  const cookie = value === '' ? '' : input.value.trim();
+  try {
+    await api('/api/settings', { method: 'POST', body: JSON.stringify({ tiktok_cookie: cookie }) });
+    input.value = '';
+    await loadSettings();
+    settingsStatus(cookie ? 'Cookie saved.' : 'Cookie cleared.');
+  } catch (e) { settingsStatus(e.message, true); }
+}
+
+function previewAccent(hex) {
+  document.documentElement.style.setProperty('--accent', hex);
+  document.getElementById('accentInput').value = hex;
+}
+
+async function saveAccent() {
+  try {
+    await api('/api/settings', { method: 'POST',
+      body: JSON.stringify({ accent_color: document.getElementById('accentInput').value }) });
+    settingsStatus('Colour saved.');
+  } catch (e) { settingsStatus(e.message, true); }
+}
+
+async function changePassword() {
+  const current = document.getElementById('pwCurrent').value;
+  const next = document.getElementById('pwNew').value;
+  try {
+    await api('/api/change-password', { method: 'POST',
+      body: JSON.stringify({ current: current, new: next }) });
+    document.getElementById('pwCurrent').value = '';
+    document.getElementById('pwNew').value = '';
+    settingsStatus('Password changed.');
+  } catch (e) { settingsStatus(e.message, true); }
+}
+
+// --- install as an app ----------------------------------------------------
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-flex';
+});
+async function installApp() {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
 
 loadLibrary();

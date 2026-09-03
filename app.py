@@ -22,8 +22,6 @@ from flask import Flask, request, jsonify, render_template, redirect, url_for, s
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 
-import dramafinder
-
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
@@ -64,8 +62,6 @@ DEFAULT_CONFIG = {
     "push_subscriptions": {},
     "accent_color": os.environ.get("ACCENT_COLOR", DEFAULT_ACCENT_COLOR),
     "login_log": [],
-    "tiktok_cookie": os.environ.get("TIKTOK_COOKIE", ""),
-    "drama_library": [],
 }
 
 # Fields that must never be editable through the generic /api/config save path,
@@ -73,7 +69,6 @@ DEFAULT_CONFIG = {
 MANAGED_FIELDS = {
     "users", "requests", "registrations", "secret_key",
     "vapid_private_key", "vapid_public_key", "push_subscriptions", "login_log",
-    "drama_library",
 }
 
 MAX_LOGIN_LOG_ENTRIES = 500
@@ -93,7 +88,7 @@ def record_login(cfg, username, ip):
 ADMIN_ONLY_CONFIG_FIELDS = {
     "tmdb_api_key", "sonarr_url", "sonarr_api_key", "radarr_url", "radarr_api_key",
     "notify_email", "smtp_host", "smtp_port", "smtp_username", "smtp_password",
-    "smtp_use_tls", "smtp_from", "tiktok_cookie",
+    "smtp_use_tls", "smtp_from",
 }
 
 
@@ -1440,273 +1435,6 @@ def check_pending_downloads():
 def check_downloads_now():
     check_pending_downloads()
     return jsonify({"ok": True})
-
-
-# ---------------------------------------------------------------------------
-# TikTok mini-drama series finder
-# ---------------------------------------------------------------------------
-
-MAX_TRACKED_EPISODES = 500
-
-
-def _clean_text(value, limit=400):
-    return str(value or "")[:limit]
-
-
-def _clean_link(value):
-    value = str(value or "").strip()[:500]
-    return value if value.startswith("http://") or value.startswith("https://") else ""
-
-
-def _episode_record(ep):
-    if not isinstance(ep, dict):
-        return None
-    try:
-        number = int(ep.get("number"))
-    except (TypeError, ValueError):
-        return None
-    if not 0 < number <= 2000:
-        return None
-    return {
-        "number": number,
-        "url": _clean_link(ep.get("url")),
-        "caption": _clean_text(ep.get("caption")),
-        "thumbnail": _clean_link(ep.get("thumbnail")),
-        "origin": _clean_text(ep.get("origin"), 20),
-        "assumed": bool(ep.get("assumed")),
-        "watched": bool(ep.get("watched")),
-    }
-
-
-def _merge_episodes(existing, incoming):
-    """Fold freshly-found episodes into a tracked series without losing the
-    watched flags or any link the user pasted in by hand."""
-    by_number = {e["number"]: e for e in existing}
-    for ep in incoming:
-        record = _episode_record(ep)
-        if not record:
-            continue
-        current = by_number.get(record["number"])
-        if not current:
-            by_number[record["number"]] = record
-            continue
-        record["watched"] = current.get("watched", False)
-        # Never let a re-scan blank out a link we already have.
-        if not record["url"]:
-            record["url"] = current.get("url", "")
-        if not record["thumbnail"]:
-            record["thumbnail"] = current.get("thumbnail", "")
-        by_number[record["number"]] = record
-    merged = [by_number[n] for n in sorted(by_number)]
-    return merged[:MAX_TRACKED_EPISODES]
-
-
-def _series_payload(series):
-    episodes = series.get("episodes", [])
-    watched = [e for e in episodes if e.get("watched")]
-    total = series.get("total") or (max((e["number"] for e in episodes), default=0))
-    next_up = None
-    for number in range(1, (total or 0) + 1):
-        match = next((e for e in episodes if e["number"] == number), None)
-        if not match or not match.get("watched"):
-            next_up = {"number": number, "url": (match or {}).get("url", "")}
-            break
-    return {
-        **series,
-        "total": total or None,
-        "watched_count": len(watched),
-        "found_count": len(episodes),
-        "next_up": next_up,
-        "missing": [
-            n for n in range(1, (total or 0) + 1)
-            if not any(e["number"] == n and e.get("url") for e in episodes)
-        ][:200],
-    }
-
-
-def _find_series_record(cfg, series_id):
-    username = session.get("username")
-    for series in cfg.get("drama_library", []):
-        if series.get("id") == series_id and series.get("owner") == username:
-            return series
-    return None
-
-
-@app.route("/drama")
-def drama_page():
-    cfg = load_config()
-    return render_template(
-        "drama.html", accent_color=clean_accent_color(cfg.get("accent_color"))
-    )
-
-
-@app.route("/api/drama/resolve", methods=["POST"])
-def drama_resolve():
-    cfg = load_config()
-    url = (request.get_json(silent=True) or {}).get("url", "")
-    result = dramafinder.find_series(url, cookie=cfg.get("tiktok_cookie") or "")
-    if result.get("error"):
-        return jsonify(result), 400
-    # Flag anything already tracked so the UI can offer "open" instead of "save".
-    key = result["series"].get("key")
-    existing = next(
-        (
-            s for s in cfg.get("drama_library", [])
-            if s.get("owner") == session.get("username") and s.get("key") == key
-        ),
-        None,
-    )
-    result["tracked_id"] = existing["id"] if existing else None
-    return jsonify(result)
-
-
-@app.route("/api/drama/library", methods=["GET"])
-def drama_library():
-    cfg = load_config()
-    mine = [
-        _series_payload(s) for s in cfg.get("drama_library", [])
-        if s.get("owner") == session.get("username")
-    ]
-    mine.sort(key=lambda s: s.get("updated_at", ""), reverse=True)
-    return jsonify(mine)
-
-
-@app.route("/api/drama/library", methods=["POST"])
-def drama_library_save():
-    cfg = load_config()
-    payload = request.get_json(silent=True) or {}
-    series_in = payload.get("series")
-    source_in = payload.get("source")
-    series_in = series_in if isinstance(series_in, dict) else {}
-    source_in = source_in if isinstance(source_in, dict) else {}
-    title = _clean_text(series_in.get("title"), 200).strip()
-    if not title:
-        return jsonify({"error": "No series title to save."}), 400
-
-    key = dramafinder.series_key(title)
-    library = cfg.get("drama_library", [])
-    username = session.get("username")
-    series = next(
-        (s for s in library if s.get("owner") == username and s.get("key") == key), None
-    )
-    now = datetime.utcnow().isoformat() + "Z"
-    if not series:
-        series = {
-            "id": uuid.uuid4().hex[:12],
-            "owner": username,
-            "key": key,
-            "created_at": now,
-            "episodes": [],
-        }
-        library.append(series)
-
-    total = series_in.get("total")
-    series.update({
-        "title": title,
-        "author": _clean_text(source_in.get("author"), 80),
-        "author_name": _clean_text(source_in.get("author_name"), 120),
-        "author_url": _clean_link(source_in.get("author_url")),
-        "source_url": _clean_link(source_in.get("url")) or series.get("source_url", ""),
-        "thumbnail": _clean_link(source_in.get("thumbnail")) or series.get("thumbnail", ""),
-        "playlist_url": _clean_link(series_in.get("playlist_url")),
-        "total": total if isinstance(total, int) and not isinstance(total, bool)
-                 and 0 < total <= 2000 else series.get("total"),
-        "updated_at": now,
-    })
-    incoming = payload.get("episodes")
-    series["episodes"] = _merge_episodes(
-        series.get("episodes", []), incoming if isinstance(incoming, list) else []
-    )
-    save_config({"drama_library": library})
-    return jsonify(_series_payload(series))
-
-
-@app.route("/api/drama/library/<series_id>", methods=["DELETE"])
-def drama_library_delete(series_id):
-    cfg = load_config()
-    series = _find_series_record(cfg, series_id)
-    if not series:
-        return jsonify({"error": "not found"}), 404
-    library = [s for s in cfg.get("drama_library", []) if s is not series]
-    save_config({"drama_library": library})
-    return jsonify({"ok": True})
-
-
-@app.route("/api/drama/library/<series_id>/episode", methods=["POST"])
-def drama_library_episode(series_id):
-    cfg = load_config()
-    series = _find_series_record(cfg, series_id)
-    if not series:
-        return jsonify({"error": "not found"}), 404
-    body = request.get_json(silent=True) or {}
-    try:
-        number = int(body.get("number"))
-    except (TypeError, ValueError):
-        return jsonify({"error": "bad episode number"}), 400
-
-    episodes = series.get("episodes", [])
-    entry = next((e for e in episodes if e["number"] == number), None)
-    if not entry:
-        entry = {"number": number, "url": "", "caption": "", "thumbnail": "",
-                 "origin": "manual", "assumed": False, "watched": False}
-        episodes.append(entry)
-        episodes.sort(key=lambda e: e["number"])
-    if "watched" in body:
-        entry["watched"] = bool(body["watched"])
-    if "url" in body:
-        entry["url"] = _clean_link(body["url"])
-        if entry["url"] and not entry.get("origin"):
-            entry["origin"] = "manual"
-    series["episodes"] = episodes[:MAX_TRACKED_EPISODES]
-    series["updated_at"] = datetime.utcnow().isoformat() + "Z"
-    save_config({"drama_library": cfg.get("drama_library", [])})
-    return jsonify(_series_payload(series))
-
-
-@app.route("/api/drama/library/<series_id>/total", methods=["POST"])
-def drama_library_total(series_id):
-    cfg = load_config()
-    series = _find_series_record(cfg, series_id)
-    if not series:
-        return jsonify({"error": "not found"}), 404
-    try:
-        total = int((request.get_json(silent=True) or {}).get("total"))
-    except (TypeError, ValueError):
-        return jsonify({"error": "bad total"}), 400
-    if not 0 < total <= 2000:
-        return jsonify({"error": "bad total"}), 400
-    series["total"] = total
-    series["updated_at"] = datetime.utcnow().isoformat() + "Z"
-    save_config({"drama_library": cfg.get("drama_library", [])})
-    return jsonify(_series_payload(series))
-
-
-@app.route("/api/drama/library/<series_id>/refresh", methods=["POST"])
-def drama_library_refresh(series_id):
-    cfg = load_config()
-    series = _find_series_record(cfg, series_id)
-    if not series:
-        return jsonify({"error": "not found"}), 404
-    source = series.get("source_url") or next(
-        (e["url"] for e in series.get("episodes", []) if e.get("url")), ""
-    )
-    if not source:
-        return jsonify({"error": "No TikTok link stored for this series to re-scan."}), 400
-    result = dramafinder.find_series(source, cookie=cfg.get("tiktok_cookie") or "")
-    if result.get("error"):
-        return jsonify(result), 400
-    before = len(series.get("episodes", []))
-    series["episodes"] = _merge_episodes(series.get("episodes", []), result.get("episodes", []))
-    new_total = result.get("series", {}).get("total")
-    if (isinstance(new_total, int) and not isinstance(new_total, bool)
-            and (series.get("total") or 0) < new_total <= 2000):
-        series["total"] = new_total
-    series["updated_at"] = datetime.utcnow().isoformat() + "Z"
-    save_config({"drama_library": cfg.get("drama_library", [])})
-    payload = _series_payload(series)
-    payload["added"] = len(series["episodes"]) - before
-    payload["warnings"] = result.get("warnings", [])
-    return jsonify(payload)
 
 
 _scheduler = BackgroundScheduler()

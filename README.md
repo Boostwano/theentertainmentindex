@@ -58,10 +58,6 @@ notifications, and Settings reference.
 - Optional browser push notifications (Web Push, no third-party service required) alert
   admins instantly on this device when a new title or account request comes in — requires
   HTTPS ([see the setup guide](docs/SETUP.md#setting-up-https))
-- **🎬 Drama Finder** — paste the link to a single TikTok mini-drama clip and get the rest
-  of the series: it reads the clip's TikTok playlist (or matches the creator's other clips
-  by caption) and lays out every episode in order, flags the gaps with one-tap searches for
-  them, and tracks your place so you can pick up where you left off
 - Installable as a PWA — "Add to Home Screen" on mobile gives a full-screen, app-like icon
 - Built-in error-report button lets any user describe a problem (with optional screenshots)
   and emails it straight to the admin, with the date, time, and page it happened on
